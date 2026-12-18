@@ -59,7 +59,7 @@ const crater = d => {
 
 export default {
   craters: {
-    doc: 'Impact craters over several size octaves with bowl, raised rim and r^-3 ejecta. Channels: h signed height (about -0.4..0.1; add to a base), fresh = bright young ejecta, floor = inside mask. On solid recipes p must lie on a sphere.',
+    doc: 'Impact craters over several size octaves with bowl, raised rim and r^-3 ejecta. Halving scale doubles crater width but not depth, so double depth too. Channels: h signed height (about -0.4..0.1; add to a base), fresh = bright young ejecta, floor = inside mask. On solid recipes p must lie on a sphere.',
     ref: 'Pike 1977 (depth/diameter about 0.2); equilibrium counts follow D^-2, which one constant-density octave per halving reproduces', out: 'vec4', ch: { h: 'x', fresh: 'y', floor: 'z' },
     params: {
       scale: scale(3), octaves: n(5, 1, 10, 'size octaves', 'int'), density: n(0.6, 0, 1, 'fraction of cells with a crater'), size: n(1, 0.2, 1, 'relative radius'), depth: n(1, 0, 3, 'depth multiplier'),

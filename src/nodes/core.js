@@ -174,6 +174,50 @@ vec2 polar(vec2 p) { vec2 d = p - 0.5; return vec2(atan2(d.y, d.x) / TAU + 0.5, 
 
 // --- simulation grids ---
 int pt_in(int i, int n) { return (i + n) % n; }
+// --- a small studio, for a finished colour without an engine ---
+// Frame: x right, y in the direction of +v (down a picture whose first row is v = 0), z out of the surface.
+vec3 pt_env(float up, float rough) { // bright soft box overhead, warm bounce below; roughness blurs it
+  float t = up * 0.5 + 0.5;
+  float box = 1.0 / (1.0 + exp(-(up - 0.45) / ((0.05 + rough * 0.9) * 0.35))) * (1.9 - rough * 0.9);
+  float hz = up / (0.12 + rough);
+  float hor = exp(-hz * hz) * 0.35;
+  return vec3(0.16 + 0.22 * t + box * 0.62 + hor, 0.16 + 0.25 * t + box * 0.64 + hor * 0.95, 0.17 + 0.32 * t + box * 0.68 + hor * 0.85) * 0.75;
+}
+vec3 pt_display(vec3 lin) { // highlight roll-off (after Khronos PBR Neutral, without its toe), then sRGB encoding
+  vec3 c = max(lin, vec3(0.0)) * 0.8;
+  float peak = max(c.x, max(c.y, c.z));
+  if (peak >= 0.76) {
+    float np = 1.0 - 0.0576 / (peak - 0.52);
+    float g = 1.0 - 1.0 / (0.15 * (peak - np) + 1.0);
+    c = c * (np / peak) * (1.0 - g) + vec3(np * g);
+  }
+  c = clamp(c, vec3(0.0), vec3(1.0));
+  return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
+}
+vec3 pt_shade(vec3 albedo, vec3 n, float rough, float metal, float ao, vec3 emission, vec3 v, vec3 l) { // linear result
+  float a = max(rough * rough, 0.004);
+  vec3 h = normalize(l + v);
+  float nl = max(dot(n, l), 0.0);
+  float nv = max(dot(n, v), 0.001);
+  float nh = max(dot(n, h), 0.0);
+  float dd = nh * nh * (a * a - 1.0) + 1.0;
+  float d = a * a / (3.14159265 * dd * dd);
+  float g = 0.5 / (nl * sqrt(nv * nv * (1.0 - a * a) + a * a) + nv * sqrt(nl * nl * (1.0 - a * a) + a * a) + 0.00001);
+  vec3 r = 2.0 * dot(n, v) * n - v;
+  vec3 f0 = mix(vec3(0.04), albedo, metal);
+  vec3 f = f0 + (1.0 - f0) * pow(1.0 - max(dot(v, h), 0.0), 5.0);
+  vec3 diff = albedo * (1.0 - metal);
+  vec3 gloss = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(1.0 - nv, 5.0) * (1.0 - rough);
+  return (diff / 3.14159265 * (1.0 - f) + d * g * f) * nl * 3.4 + diff * pt_env(-n.y, 1.0) * ao * 0.8 + pt_env(-r.y, rough) * gloss * ao + emission;
+}
+// A flat surface seen from above, lit from l: the colour to put on screen (sRGB, 0..1).
+vec3 pt_lit(vec3 albedo, vec3 n, float rough, float metal, float ao, vec3 emission, vec3 l) {
+  return pt_display(pt_shade(albedo, n, rough, metal, ao, emission, normalize(vec3(0.0, -0.12, 1.0)), normalize(l)));
+}
+// A globe under one sun, as a planet looks: no fill light (sRGB, 0..1). n and l are in the globe's own frame.
+vec3 pt_lit_globe(vec3 albedo, vec3 n, vec3 emission, vec3 l) {
+  return pt_display(albedo * (max(dot(n, normalize(l)), 0.0) * 1.5 + 0.006) + emission);
+}
 `;
 
 // Replacements for the hashing kernels when integers are unavailable (hash: 'float'; AGSL, GLSL ES 1.00).

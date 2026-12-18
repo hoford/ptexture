@@ -10,6 +10,28 @@ ptexture bake brick_wall --size 1024 --out assets
 
 Writes `_albedo.png` (sRGB), `_normal.png`, `_orm.png` (red occlusion, green roughness, blue metalness: the glTF layout), `_height.png` (16-bit), `_emission.png` when used, and `.material.json` describing them. Normals are OpenGL/glTF style, green up. Use `--normal-y down` for DirectX and Unreal. Solid recipes produce 2:1 equirectangular maps.
 
+Row 0 of every image is v = 0, so a map viewed upright in an image viewer is the surface seen from above with +u to the right and +v downward.
+
+### three.js
+
+```js
+const tex = (file, srgb) => { const t = new THREE.TextureLoader().load(file); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; return t; };
+const orm = tex('assets/brick_wall_orm.png');
+const material = new THREE.MeshStandardMaterial({
+  map: tex('assets/brick_wall_albedo.png', true),          // the only sRGB map
+  normalMap: tex('assets/brick_wall_normal.png'),          // default flipY and normalScale are right
+  aoMap: orm, roughnessMap: orm, metalnessMap: orm,        // three.js reads R, G and B respectively
+  roughness: 1, metalness: 1,                              // so the maps are used unscaled
+});
+// tex.repeat.set(n, n) sets how many tiles cross the mesh; add emissiveMap (sRGB) and emissive: 0xffffff when _emission.png exists
+```
+
+### Unreal and Unity
+
+- **Unreal:** bake with `--normal-y down`. Import `_orm` and `_height` with sRGB off; `_orm` is already Unreal's occlusion, roughness, metallic packing.
+- **Unity:** import `_normal` as a Normal map (as baked, green up). Unity's standard shaders want smoothness, not roughness, and pack it differently, so either sample `_orm` in Shader Graph (smoothness = 1 - G) or repack it.
+- **glTF:** the maps are already in glTF's layout.
+
 ## GLSL (OpenGL 3.3+, WebGL 2)
 
 ```
@@ -79,6 +101,15 @@ img.setRGB(0, 0, 1024, 1024, albedo, 0, 1024);
 
 wall.eval(0.25f, 0.5f, 1.0f / 1024);           // results are in wall.r, wall.g, wall.b, wall.height, ...
 ```
+
+`r, g, b` are the **unlit, linear** base colour: on their own they look flat, and relief such as craters hardly shows. For a finished colour to put on screen, light it:
+
+```java
+wall.eval(u, v, 1.0f / 512);
+int argb = wall.lit(-0.55f, -0.6f, 0.62f);     // light direction: x towards +u, y towards +v, z out of the surface
+```
+
+`lit` returns packed sRGB (0xAARRGGBB) with the same lighting as `ptexture preview --flat`. To show the base colour itself, convert it: `BrickWall.argb(BrickWall.srgb(wall.r), BrickWall.srgb(wall.g), BrickWall.srgb(wall.b))`. C++ has `vec3 lit(const Surface&, vec3 light)` with `pt::argb8`, and the JS module `lit(u, v, fw, lx, ly, lz)`. A lit sample costs about three plain ones (the normal needs two more heights), so for a scrolling 2D game fill one tile image per level and draw that.
 
 No allocation per sample, so it is safe in a game loop. Results are fields: give each thread its own `wall.fork()`. On Android, pass the arrays to `Bitmap.createBitmap`.
 

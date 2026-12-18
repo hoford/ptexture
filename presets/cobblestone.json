@@ -1,27 +1,74 @@
 {
-  "name": "cobblestone",
-  "description": "Worn round cobbles set in sand",
-  "tags": ["ground", "street", "medieval", "stone"],
-  "size": 1.5,
-  "relief": 0.05,
-  "params": {
-    "wet": { "value": 0.15, "min": 0, "max": 1, "doc": "water in the joints" },
-    "stone": { "value": "#7d7a77", "doc": "stone colour" }
+ "name": "cobblestone",
+ "description": "Worn round cobbles set in sand",
+ "tags": [
+  "ground",
+  "street",
+  "medieval",
+  "stone"
+ ],
+ "size": 1.5,
+ "relief": 0.05,
+ "params": {
+  "wet": {
+   "value": 0.15,
+   "min": 0,
+   "max": 1,
+   "doc": "water in the joints"
   },
-  "nodes": {
-    "w": { "type": "warp", "scale": 12, "octaves": 3 },
-    "c": { "type": "voronoi", "scale": 9, "jitter": 0.55, "round": 0.2, "uv": "uv + 0.006*w" },
-    "dome": "sqrt(clamp(remap(c.edge, 0.04, 0.42, 0.0, 1.0), 0.0, 1.0))",
-    "rock": { "type": "fbm", "scale": 20, "octaves": 5, "gain": 0.6 },
-    "sand": { "type": "fbm", "scale": 70, "octaves": 3, "gain": 0.7 },
-    "low": { "type": "fbm", "scale": 2, "octaves": 3 }
+  "stone": {
+   "value": "#7d7a77",
+   "doc": "stone colour"
   },
-  "base": {
-    "height": "max(0.16 + 0.12*sand + 0.1*low, dome*(0.62 + 0.18*c.id) + 0.14*(rock - 0.5))",
-    "albedo": "mix(#7a6a52*(0.5 + 0.7*sand), hue(stone, 0.08*(c.id2 - 0.5))*(0.45 + 0.55*c.id + 0.5*rock), smoothstep(0.12, 0.3, dome))",
-    "roughness": "mix(0.95, 0.62 + 0.2*rock, dome)"
+  "bedding": {
+   "value": "#7a6a52",
+   "doc": "sand between cobbles"
+  }
+ },
+ "nodes": {
+  "w": {
+   "type": "warp",
+   "scale": 12,
+   "octaves": 3
   },
-  "layers": [
-    { "name": "water", "mask": "smoothstep(0.02, -0.02, below.height - 0.5*wet)", "height": "0.5*wet", "albedo": "below.albedo*0.35", "roughness": 0.05 }
-  ]
+  "c": {
+   "type": "voronoi",
+   "scale": 9,
+   "jitter": 0.55,
+   "round": 0.2,
+   "uv": "uv + 0.006*w"
+  },
+  "dome": "sqrt(clamp(remap(c.edge, 0.04, 0.42, 0.0, 1.0), 0.0, 1.0))",
+  "rock": {
+   "type": "fbm",
+   "scale": 20,
+   "octaves": 5,
+   "gain": 0.6
+  },
+  "sand": {
+   "type": "fbm",
+   "scale": 70,
+   "octaves": 3,
+   "gain": 0.7
+  },
+  "low": {
+   "type": "fbm",
+   "scale": 2,
+   "octaves": 3
+  }
+ },
+ "base": {
+  "height": "max(0.16 + 0.12*sand + 0.1*low, dome*(0.62 + 0.18*c.id) + 0.14*(rock - 0.5))",
+  "albedo": "mix(bedding*(0.5 + 0.7*sand), hue(stone, 0.08*(c.id2 - 0.5))*(0.45 + 0.55*c.id + 0.5*rock), smoothstep(0.12, 0.3, dome))",
+  "roughness": "mix(0.95, 0.62 + 0.2*rock, dome)"
+ },
+ "layers": [
+  {
+   "name": "water",
+   "mask": "smoothstep(0.02, -0.02, below.height - 0.5*wet)",
+   "height": "0.5*wet",
+   "albedo": "below.albedo*0.35",
+   "roughness": 0.05
+  }
+ ]
 }

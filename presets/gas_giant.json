@@ -1,27 +1,116 @@
 {
-  "name": "gas_giant",
-  "description": "Banded gas giant with storms",
-  "tags": ["planet", "space", "solid"],
-  "domain": "solid",
-  "relief": 0.002,
-  "params": {
-    "turbulence": { "value": 0.5, "min": 0, "max": 1, "doc": "band distortion" },
-    "pale": { "value": "#e2cfae", "doc": "zone colour" },
-    "belt": { "value": "#a5683f", "doc": "belt colour" }
+ "name": "gas_giant",
+ "description": "Banded gas giant with storms",
+ "tags": [
+  "planet",
+  "space",
+  "solid"
+ ],
+ "domain": "solid",
+ "relief": 0.002,
+ "params": {
+  "turbulence": {
+   "value": 0.5,
+   "min": 0,
+   "max": 1,
+   "doc": "band distortion"
   },
-  "nodes": {
-    "w": { "type": "warp", "scale": [3,9,3], "octaves": 5 },
-    "w2": { "type": "warp", "scale": [8,22,8], "octaves": 4, "uv": "p + 0.06*w" },
-    "y": "p.y + 0.05*turbulence*w.y + 0.025*turbulence*w2.y",
-    "band": { "type": "fbm", "scale": [1,7,1], "octaves": 4, "gain": 0.6, "uv": "vec3(p.x*0.3, y, p.z*0.3)" },
-    "fine": { "type": "fbm", "scale": [3,40,3], "octaves": 4, "uv": "vec3(p.x, y, p.z) + 0.03*w2" },
-    "spot": "length((p - normalize(vec3(0.55, -0.36, 0.75)))*vec3(1.0, 1.9, 1.0))",
-    "storm": "smoothstep(0.2, 0.1, spot + 0.02*w2.x)",
-    "col": { "type": "ramp", "t": "band + 0.25*(fine - 0.5)", "smooth": true, "stops": [[0.28, "belt*0.55"],[0.4, "belt"],[0.47, "mix(belt, pale, 0.5)"],[0.56, "pale*0.9"],[0.64, "mix(belt, pale, 0.6)"],[0.74, "#e9dcc4"]] }
+  "pale": {
+   "value": "#e2cfae",
+   "doc": "zone colour"
   },
-  "base": {
-    "height": "0.4 + 0.2*band",
-    "albedo": "mix(col, #b5482a*(0.8 + 0.4*fine)*(0.8 + 0.3*sin(spot*70.0)), storm)*mix(1.0, 0.65, smoothstep(0.55, 1.0, abs(p.y)))",
-    "roughness": "1.0"
+  "belt": {
+   "value": "#a5683f",
+   "doc": "belt colour"
+  },
+  "haze": {
+   "value": "#e9dcc4",
+   "doc": "brightest zone"
+  },
+  "spot_color": {
+   "value": "#b5482a",
+   "doc": "the great storm"
   }
+ },
+ "nodes": {
+  "w": {
+   "type": "warp",
+   "scale": [
+    3,
+    9,
+    3
+   ],
+   "octaves": 5
+  },
+  "w2": {
+   "type": "warp",
+   "scale": [
+    8,
+    22,
+    8
+   ],
+   "octaves": 4,
+   "uv": "p + 0.06*w"
+  },
+  "y": "p.y + 0.05*turbulence*w.y + 0.025*turbulence*w2.y",
+  "band": {
+   "type": "fbm",
+   "scale": [
+    1,
+    7,
+    1
+   ],
+   "octaves": 4,
+   "gain": 0.6,
+   "uv": "vec3(p.x*0.3, y, p.z*0.3)"
+  },
+  "fine": {
+   "type": "fbm",
+   "scale": [
+    3,
+    40,
+    3
+   ],
+   "octaves": 4,
+   "uv": "vec3(p.x, y, p.z) + 0.03*w2"
+  },
+  "spot": "length((p - normalize(vec3(0.55, -0.36, 0.75)))*vec3(1.0, 1.9, 1.0))",
+  "storm": "smoothstep(0.2, 0.1, spot + 0.02*w2.x)",
+  "col": {
+   "type": "ramp",
+   "t": "band + 0.25*(fine - 0.5)",
+   "smooth": true,
+   "stops": [
+    [
+     0.28,
+     "belt*0.55"
+    ],
+    [
+     0.4,
+     "belt"
+    ],
+    [
+     0.47,
+     "mix(belt, pale, 0.5)"
+    ],
+    [
+     0.56,
+     "pale*0.9"
+    ],
+    [
+     0.64,
+     "mix(belt, pale, 0.6)"
+    ],
+    [
+     0.74,
+     "haze"
+    ]
+   ]
+  }
+ },
+ "base": {
+  "height": "0.4 + 0.2*band",
+  "albedo": "mix(col, spot_color*(0.8 + 0.4*fine)*(0.8 + 0.3*sin(spot*70.0)), storm)*mix(1.0, 0.65, smoothstep(0.55, 1.0, abs(p.y)))",
+  "roughness": "1.0"
+ }
 }

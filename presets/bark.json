@@ -1,27 +1,88 @@
 {
-  "name": "bark",
-  "description": "Deeply furrowed tree bark",
-  "tags": ["nature", "tree", "wood"],
-  "size": 0.8,
-  "relief": 0.09,
-  "params": {
-    "bark_color": { "value": "#6d5642", "doc": "bark colour" },
-    "lichen": { "value": 0.35, "min": 0, "max": 1, "doc": "lichen patches" }
+ "name": "bark",
+ "description": "Deeply furrowed tree bark",
+ "tags": [
+  "nature",
+  "tree",
+  "wood"
+ ],
+ "size": 0.8,
+ "relief": 0.09,
+ "params": {
+  "bark_color": {
+   "value": "#6d5642",
+   "doc": "bark colour"
   },
-  "nodes": {
-    "w": { "type": "warp", "scale": [8,4], "octaves": 4 },
-    "v": { "type": "voronoi", "scale": [10,3], "jitter": 1, "uv": "uv + vec2(0.035, 0.05)*w" },
-    "v2": { "type": "voronoi", "scale": [18,9], "jitter": 1, "uv": "uv + vec2(0.02, 0.03)*w" },
-    "f": { "type": "fbm", "scale": [40,8], "octaves": 5, "gain": 0.6 },
-    "n": { "type": "fbm", "scale": 6, "octaves": 5 },
-    "plate": "smoothstep(0.0, 0.32, v.edge)"
+  "lichen": {
+   "value": 0.35,
+   "min": 0,
+   "max": 1,
+   "doc": "lichen patches"
   },
-  "base": {
-    "height": "0.08 + 0.55*plate + 0.15*plate*smoothstep(0.0, 0.2, v2.edge) + 0.28*(f - 0.4)",
-    "albedo": "bark_color*(0.22 + 0.75*plate)*(0.6 + 0.8*f)*(0.8 + 0.3*v.id)",
-    "roughness": "0.92"
+  "lichen_shade": {
+   "value": "#8f9a7d",
+   "doc": "lichen, darker"
   },
-  "layers": [
-    { "name": "lichen", "mask": "lichen*1.3*smoothstep(0.52, 0.62, n)*plate*smoothstep(0.35, 0.5, f)", "height": "below.height + 0.03", "albedo": "mix(#8f9a7d, #b9bda2, f)", "roughness": 0.95 }
-  ]
+  "lichen_pale": {
+   "value": "#b9bda2",
+   "doc": "lichen, paler"
+  }
+ },
+ "nodes": {
+  "w": {
+   "type": "warp",
+   "scale": [
+    8,
+    4
+   ],
+   "octaves": 4
+  },
+  "v": {
+   "type": "voronoi",
+   "scale": [
+    10,
+    3
+   ],
+   "jitter": 1,
+   "uv": "uv + vec2(0.035, 0.05)*w"
+  },
+  "v2": {
+   "type": "voronoi",
+   "scale": [
+    18,
+    9
+   ],
+   "jitter": 1,
+   "uv": "uv + vec2(0.02, 0.03)*w"
+  },
+  "f": {
+   "type": "fbm",
+   "scale": [
+    40,
+    8
+   ],
+   "octaves": 5,
+   "gain": 0.6
+  },
+  "n": {
+   "type": "fbm",
+   "scale": 6,
+   "octaves": 5
+  },
+  "plate": "smoothstep(0.0, 0.32, v.edge)"
+ },
+ "base": {
+  "height": "0.08 + 0.55*plate + 0.15*plate*smoothstep(0.0, 0.2, v2.edge) + 0.28*(f - 0.4)",
+  "albedo": "bark_color*(0.22 + 0.75*plate)*(0.6 + 0.8*f)*(0.8 + 0.3*v.id)",
+  "roughness": "0.92"
+ },
+ "layers": [
+  {
+   "name": "lichen",
+   "mask": "lichen*1.3*smoothstep(0.52, 0.62, n)*plate*smoothstep(0.35, 0.5, f)",
+   "height": "below.height + 0.03",
+   "albedo": "mix(lichen_shade, lichen_pale, f)",
+   "roughness": 0.95
+  }
+ ]
 }

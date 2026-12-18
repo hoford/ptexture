@@ -1,27 +1,89 @@
 {
-  "name": "ashlar",
-  "description": "Dressed castle blocks of mixed sizes",
-  "tags": ["wall", "stone", "castle"],
-  "size": 2,
-  "relief": 0.03,
-  "params": {
-    "wear": { "value": 0.5, "min": 0, "max": 1, "doc": "erosion of edges and faces" },
-    "stone": { "value": "#a39680", "doc": "stone colour" }
+ "name": "ashlar",
+ "description": "Dressed castle blocks of mixed sizes",
+ "tags": [
+  "wall",
+  "stone",
+  "castle"
+ ],
+ "size": 2,
+ "relief": 0.03,
+ "params": {
+  "wear": {
+   "value": 0.5,
+   "min": 0,
+   "max": 1,
+   "doc": "erosion of edges and faces"
   },
-  "nodes": {
-    "w": { "type": "warp", "scale": 16, "octaves": 4 },
-    "b": { "type": "panels", "scale": 3, "splits": 3, "chance": 0.95, "gap": 0.03, "bevel": 0.05, "uv": "uv + 0.006*wear*w" },
-    "rock": { "type": "fbm", "scale": 10, "octaves": 6, "gain": 0.6 },
-    "tool": { "type": "gabor", "scale": [40,20], "freq": 1.2, "angle": 0.1, "spread": 0.2 },
-    "big": { "type": "fbm", "scale": 2, "octaves": 4 },
-    "pit": { "type": "scatter", "shape": "angular", "scale": 28, "density": 0.35, "size": 0.35 }
+  "stone": {
+   "value": "#a39680",
+   "doc": "stone colour"
   },
-  "base": {
-    "height": "mix(0.15 + 0.12*rock, 0.62 + 0.14*b.id + 0.28*(rock - 0.5) + 0.05*tool - 0.22*wear*pit.h, b.h)",
-    "albedo": "mix(#6f6555*(0.6 + 0.5*rock), stone*(0.6 + 0.35*b.id + 0.45*rock)*(1.0 - 0.3*pit.mask*wear), b.h)",
-    "roughness": "0.86"
+  "mortar": {
+   "value": "#6f6555",
+   "doc": "joints between blocks"
   },
-  "layers": [
-    { "name": "grime", "mask": "wear*(smoothstep(0.5, 0.75, big) + 0.7*(1.0 - b.h))", "opacity": 0.6, "albedo": "#57503f", "blend": "multiply" }
-  ]
+  "grime_color": {
+   "value": "#57503f",
+   "doc": "grime tint (multiplies)"
+  }
+ },
+ "nodes": {
+  "w": {
+   "type": "warp",
+   "scale": 16,
+   "octaves": 4
+  },
+  "b": {
+   "type": "panels",
+   "scale": 3,
+   "splits": 3,
+   "chance": 0.95,
+   "gap": 0.03,
+   "bevel": 0.05,
+   "uv": "uv + 0.006*wear*w"
+  },
+  "rock": {
+   "type": "fbm",
+   "scale": 10,
+   "octaves": 6,
+   "gain": 0.6
+  },
+  "tool": {
+   "type": "gabor",
+   "scale": [
+    40,
+    20
+   ],
+   "freq": 1.2,
+   "angle": 0.1,
+   "spread": 0.2
+  },
+  "big": {
+   "type": "fbm",
+   "scale": 2,
+   "octaves": 4
+  },
+  "pit": {
+   "type": "scatter",
+   "shape": "angular",
+   "scale": 28,
+   "density": 0.35,
+   "size": 0.35
+  }
+ },
+ "base": {
+  "height": "mix(0.15 + 0.12*rock, 0.62 + 0.14*b.id + 0.28*(rock - 0.5) + 0.05*tool - 0.22*wear*pit.h, b.h)",
+  "albedo": "mix(mortar*(0.6 + 0.5*rock), stone*(0.6 + 0.35*b.id + 0.45*rock)*(1.0 - 0.3*pit.mask*wear), b.h)",
+  "roughness": "0.86"
+ },
+ "layers": [
+  {
+   "name": "grime",
+   "mask": "wear*(smoothstep(0.5, 0.75, big) + 0.7*(1.0 - b.h))",
+   "opacity": 0.6,
+   "albedo": "grime_color",
+   "blend": "multiply"
+  }
+ ]
 }

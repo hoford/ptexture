@@ -36,22 +36,30 @@ function sampler(m) {
     return { alb: get(m.albedo, 3), n: get(m.normal, 3), rough: get(m.roughness, 1)[0], metal: get(m.metallic, 1)[0], ao: get(m.occlusion, 1)[0], emi: get(m.emission, 3) };
   };
 }
+// One lit, flat picture of a tiling surface: w x h pixels, one repeat every `tile` pixels, raking light with cast shadows.
+function flat(m, smp, w, h, tile, put) {
+  const l = norm([-0.55, 0.6, 0.62]), v = norm([0, 0.12, 1]), hs = m.program.relief * m.h;
+  const at = (a, b) => m.height[((Math.floor(b) % m.h + m.h) % m.h) * m.w + (Math.floor(a) % m.w + m.w) % m.w];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const U = (x + 0.5) / tile, V = (y + 0.5) / tile, s = smp(U, V), X = U * m.w, Y = V * m.h, z0 = at(X, Y) * hs; let lit = 1;
+    for (let i = 1; i <= 24; i++) { const t = i * m.h / 512 * 1.6, dz = at(X + l[0] * t, Y - l[1] * t) * hs - z0 - t * l[2]; if (dz > 0) lit = Math.min(lit, 1 - dz / (0.35 * t + 0.5)); }
+    put(x, y, shade(s.alb, s.rough, s.metal, s.ao, s.emi, norm([s.n[0], -s.n[1], s.n[2]]), v, l, 3.4, Math.max(0, lit)));
+  }
+}
+const encode = c => tone(c.map(v => Math.max(0, v))).map(v => Math.round(toSrgb(Math.min(1, Math.max(0, v))) * 255));
+/** A flat lit picture of any size: {w, h, tile} in pixels. Returns {w, h, data (RGB bytes), png()}. */
+export function renderFlat(m, { w = 512, h = w, tile = w } = {}) {
+  const px = new Uint8Array(w * h * 3), smp = sampler(m);
+  flat(m, smp, w, h, tile, (x, y, c) => px.set(encode(c), (y * w + x) * 3));
+  return { w, h, data: px, png: () => png(w, h, 3, px, true) };
+}
 export function renderPreview(m, { size = 512, views } = {}) {
   views ??= m.program.solid ? ['sphere', 'limb'] : ['plane', 'sphere'];
   const W = size * views.length, px = new Uint8Array(W * size * 3), smp = sampler(m);
   const put = (x, y, c) => { tone(c.map(v => Math.max(0, v))).forEach((v, i) => { px[(y * W + x) * 3 + i] = Math.round(toSrgb(Math.min(1, Math.max(0, v))) * 255); }); };
   views.forEach((view, k) => {
     const ox = k * size;
-    if (view === 'plane') {
-      const l = norm([-0.55, 0.6, 0.62]), v = norm([0, 0.12, 1]), hs = m.program.relief * m.h;
-      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-        const s = smp((x + 0.5) / size, (y + 0.5) / size), X = (x + 0.5) / size * m.w, Y = (y + 0.5) / size * m.h;
-        const at = (a, b) => m.height[((Math.floor(b) % m.h + m.h) % m.h) * m.w + (Math.floor(a) % m.w + m.w) % m.w], z0 = at(X, Y) * hs; let lit = 1;
-        for (let i = 1; i <= 24; i++) { const t = i * m.h / 512 * 1.6, dz = at(X + l[0] * t, Y - l[1] * t) * hs - z0 - t * l[2]; if (dz > 0) lit = Math.min(lit, 1 - dz / (0.35 * t + 0.5)); }
-        put(ox + x, y, shade(s.alb, s.rough, s.metal, s.ao, s.emi, norm([s.n[0], -s.n[1], s.n[2]]), v, l, 3.4, Math.max(0, lit)));
-      }
-      return;
-    }
+    if (view === 'plane') { flat(m, smp, size, size, size, (x, y, c) => put(ox + x, y, c)); return; }
     const limb = view === 'limb', l = norm(limb ? [-0.95, 0.15, 0.12] : [-0.55, 0.62, 0.65]), solid = m.program.solid, rep = solid ? 1 : 1.0;
     for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
       const X = ((x + 0.5) / size * 2 - 1) * 1.08, Y = (1 - (y + 0.5) / size * 2) * 1.08, r2 = X * X + Y * Y;

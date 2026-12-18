@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { inflateSync } from 'node:zlib';
-import { HELPERS, NODES, catalogue, check, compileRecipe, emit, evaluate, findPresets, rcApp, rcImage, instantiate, loadRecipe, override, packMaps, presetNames } from '../src/index.js';
+import { HELPERS, NODES, catalogue, check, contextPreview, compileRecipe, emit, evaluate, findPresets, rcApp, rcImage, instantiate, loadRecipe, override, packMaps, presetNames } from '../src/index.js';
 import { parseColor } from '../src/lang.js';
 
 const CLI = new URL('../bin/ptexture.js', import.meta.url).pathname;
@@ -143,4 +143,30 @@ test('a globe takes its normal from neighbours on the sphere', () => {
   const t = instantiate(compileRecipe('moon', { hash: 'float' })).init(), p = [-0.306, 0.785, 0.539], l = Math.hypot(...p), q = p.map(v => v / l);
   const n = t.normal(...q, 1 / 144);
   assert.ok(n[0] * q[0] + n[1] * q[1] + n[2] * q[2] > 0.9, `normal ${n.map(v => v.toFixed(2))} leans away from the surface`);
+});
+test('context previews: flat, repeats, a screen with text, channels, seeds and a sweep', async () => {
+  const isPng = r => assert.equal(r.png.subarray(1, 4).toString(), 'PNG');
+  const plain = await contextPreview('brick_wall', { size: 48 }); isPng(plain); assert.match(plain.shown.mean, /^#[0-9a-f]{6}$/);
+  const rep = await contextPreview('brick_wall', { size: 48, repeat: 3 }); isPng(rep); assert.equal(rep.w, 48);
+  const scr = await contextPreview('ashlar', { screen: '60x80', tile: 40, text: '#ffffff' }); isPng(scr);
+  assert.deepEqual([scr.w, scr.h], [120, 160]); assert.ok(scr.contrast.mean > scr.contrast.worst && scr.contrast.worst > 1);
+  assert.ok((await contextPreview({ ...loadRecipe('ashlar'), params: { ...loadRecipe('ashlar').params, stone: '#101010' } }, { size: 32, flat: true, text: '#ffffff' })).contrast.mean > scr.contrast.mean, 'darker stone, more contrast');
+  const ch = await contextPreview('rusty_metal', { size: 32, channels: true }); assert.deepEqual([ch.w, ch.h], [32 * 3 + 12, 32 * 2 + 6]);
+  const seeds = await contextPreview('gravel', { size: 32, seeds: '1..4' }); assert.equal(seeds.w, 32 * 4 + 18);
+  const sweep = await contextPreview('moon', { size: 32, sweep: 'maria=0..1', steps: 3 }); assert.equal(sweep.w, 32 * 3 + 12); assert.match(sweep.notes[0], /maria/);
+  await assert.rejects(contextPreview('moon', { flat: true }), /globe/);
+  await assert.rejects(contextPreview('brick_wall', { sweep: 'nope' }), /age, mortar/);
+  await assert.rejects(contextPreview('brick_wall', { text: 'red' }), /not a colour/);
+});
+test('no preset hides a colour: every one is a parameter', async () => {
+  for (const n of presetNames()) { const r = loadRecipe(n), { params, ...rest } = r; assert.doesNotMatch(JSON.stringify(rest), /#[0-9a-f]{6}\b/i, n); }
+  const a = await check('ashlar', { size: 32 }), b = await check(override(loadRecipe('ashlar'), { mortar: '#102040', grime_color: '#ffffff' }), { size: 32 });
+  assert.match(a.albedoColor, /^#[0-9a-f]{6}$/); assert.notEqual(a.albedoColor, b.albedoColor); assert.match(a.shown.mean, /^#/);
+});
+test('lit() gives a finished sRGB colour that follows the light', () => {
+  const t = instantiate(compileRecipe('cobblestone')).init(), from = (lx, ly) => { let s = 0; for (let i = 0; i < 200; i++) { const c = t.lit(i * 0.0049, i * 0.0031, 1 / 256, lx, ly, 0.6); assert.ok(c.every(v => v >= 0 && v <= 1)); s += c[0] + c[1] + c[2]; } return s; };
+  assert.notEqual(from(-0.6, -0.6).toFixed(3), from(0.6, 0.6).toFixed(3));
+  const g = instantiate(compileRecipe('moon')).init(); assert.ok(g.lit(0, 0, 1, 1 / 128, 0, 0, 1)[0] > g.lit(0, 0, 1, 1 / 128, 0, 0, -1)[0] + 0.2, 'day side is brighter than night side');
+  assert.match(emit('moon', 'java').files['Moon.java'], /public int lit\(float lx, float ly, float lz\)/);
+  assert.match(emit('brick_wall', 'cpp').files['brick_wall.h'], /vec3 lit\(const Surface& s, vec3 light\) const/);
 });

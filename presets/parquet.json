@@ -1,20 +1,50 @@
 {
-  "name": "parquet",
-  "description": "Herringbone oak parquet",
-  "tags": ["floor", "interior", "wood"],
-  "size": 1.2,
-  "relief": 0.004,
-  "params": {
-    "wood_color": { "value": "#a97c4d", "doc": "timber colour" },
-    "gloss": { "value": 0.6, "min": 0, "max": 1, "doc": "varnish" }
+ "name": "parquet",
+ "description": "Herringbone oak parquet",
+ "tags": [
+  "floor",
+  "interior",
+  "wood"
+ ],
+ "size": 1.2,
+ "relief": 0.004,
+ "params": {
+  "wood_color": {
+   "value": "#a97c4d",
+   "doc": "timber colour"
   },
-  "nodes": {
-    "h": { "type": "herringbone", "scale": 1, "ratio": 5, "gap": 0.03, "bevel": 0.04 },
-    "g": { "type": "wood", "rings": 22, "wobble": 0.6, "knots": 0.03, "fibers": 110, "phase": "floor(h.id*89.0)", "uv": "h.vertical > 0.5 ? uv : uv.yx" }
+  "gloss": {
+   "value": 0.6,
+   "min": 0,
+   "max": 1,
+   "doc": "varnish"
   },
-  "base": {
-    "height": "mix(0.1, 0.8 - 0.06*g.ring + 0.08*(g.fiber - 0.5), h.h)",
-    "albedo": "mix(#20150c, hue(wood_color, 0.025*(h.id - 0.5))*(0.62 + 0.55*h.id)*(1.12 - 0.45*g.ring)*(0.8 + 0.4*g.fiber), h.h)",
-    "roughness": "mix(0.7, 0.2, gloss) + 0.12*g.ring"
+  "gap": {
+   "value": "#20150c",
+   "doc": "gaps between blocks"
   }
+ },
+ "nodes": {
+  "h": {
+   "type": "herringbone",
+   "scale": 1,
+   "ratio": 5,
+   "gap": 0.03,
+   "bevel": 0.04
+  },
+  "g": {
+   "type": "wood",
+   "rings": 22,
+   "wobble": 0.6,
+   "knots": 0.03,
+   "fibers": 110,
+   "phase": "floor(h.id*89.0)",
+   "uv": "h.vertical > 0.5 ? uv : uv.yx"
+  }
+ },
+ "base": {
+  "height": "mix(0.1, 0.8 - 0.06*g.ring + 0.08*(g.fiber - 0.5), h.h)",
+  "albedo": "mix(gap, hue(wood_color, 0.025*(h.id - 0.5))*(0.62 + 0.55*h.id)*(1.12 - 0.45*g.ring)*(0.8 + 0.4*g.fiber), h.h)",
+  "roughness": "mix(0.7, 0.2, gloss) + 0.12*g.ring"
+ }
 }

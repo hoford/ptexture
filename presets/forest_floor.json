@@ -1,29 +1,129 @@
 {
-  "name": "forest_floor",
-  "description": "Dark soil with pebbles, twigs and moss",
-  "tags": ["ground", "nature", "forest"],
-  "size": 1.5,
-  "relief": 0.06,
-  "params": {
-    "moss": { "value": 0.5, "min": 0, "max": 1, "doc": "moss cover" },
-    "litter": { "value": 0.6, "min": 0, "max": 1, "doc": "twigs and needles" }
+ "name": "forest_floor",
+ "description": "Dark soil with pebbles, twigs and moss",
+ "tags": [
+  "ground",
+  "nature",
+  "forest"
+ ],
+ "size": 1.5,
+ "relief": 0.06,
+ "params": {
+  "moss": {
+   "value": 0.5,
+   "min": 0,
+   "max": 1,
+   "doc": "moss cover"
   },
-  "nodes": {
-    "n": { "type": "fbm", "scale": 4, "octaves": 7, "gain": 0.55 },
-    "clod": { "type": "fbm", "scale": 14, "octaves": 5, "mode": "billow" },
-    "peb": { "type": "scatter", "scale": 14, "layers": 2, "size": 0.3, "density": 0.35 },
-    "tw": { "type": "strands", "scale": 5, "layers": 8, "width": 0.028, "spread": 1, "bend": 0.3, "density": "litter" },
-    "nd": { "type": "strands", "scale": 16, "layers": 6, "width": 0.035, "spread": 1, "density": "litter" }
+  "litter": {
+   "value": 0.6,
+   "min": 0,
+   "max": 1,
+   "doc": "twigs and needles"
   },
-  "base": {
-    "height": "0.15 + 0.35*n + 0.25*clod",
-    "albedo": "mix(#2e2116, #5d4630, n)*(0.6 + 0.6*clod)",
-    "roughness": "0.95"
+  "soil_dark": {
+   "value": "#2e2116",
+   "doc": "soil, darker"
   },
-  "layers": [
-    { "name": "pebbles", "mask": "smoothstep(0.02, 0.06, peb.edge)", "height": "0.3 + 0.35*n + 0.4*peb.h", "albedo": "mix(#6b665d, #9a9284, peb.id)*(0.7 + 0.5*clod)", "roughness": 0.8 },
-    { "name": "moss", "use": "moss", "mask": "smoothstep(0.0, 0.14, n - 0.75 + 0.5*moss)", "height": "below.height + 0.12*clod + 0.05" },
-    { "name": "needles", "mask": "smoothstep(0.1, 0.4, nd.mask)", "height": "below.height + 0.08*nd.mask", "albedo": "mix(#6f4a26, #a5763c, nd.id)", "roughness": 0.85 },
-    { "name": "twigs", "mask": "smoothstep(0.1, 0.4, tw.mask)", "height": "below.height + 0.18*tw.mask", "albedo": "mix(#3d2a1b, #6e543a, tw.id)", "roughness": 0.9 }
-  ]
+  "soil_light": {
+   "value": "#5d4630",
+   "doc": "soil, lighter"
+  },
+  "pebble_dark": {
+   "value": "#6b665d",
+   "doc": "pebbles, darker"
+  },
+  "pebble_light": {
+   "value": "#9a9284",
+   "doc": "pebbles, lighter"
+  },
+  "needle_dark": {
+   "value": "#6f4a26",
+   "doc": "needles, darker"
+  },
+  "needle_light": {
+   "value": "#a5763c",
+   "doc": "needles, lighter"
+  },
+  "twig_dark": {
+   "value": "#3d2a1b",
+   "doc": "twigs, darker"
+  },
+  "twig_light": {
+   "value": "#6e543a",
+   "doc": "twigs, lighter"
+  }
+ },
+ "nodes": {
+  "n": {
+   "type": "fbm",
+   "scale": 4,
+   "octaves": 7,
+   "gain": 0.55
+  },
+  "clod": {
+   "type": "fbm",
+   "scale": 14,
+   "octaves": 5,
+   "mode": "billow"
+  },
+  "peb": {
+   "type": "scatter",
+   "scale": 14,
+   "layers": 2,
+   "size": 0.3,
+   "density": 0.35
+  },
+  "tw": {
+   "type": "strands",
+   "scale": 5,
+   "layers": 8,
+   "width": 0.028,
+   "spread": 1,
+   "bend": 0.3,
+   "density": "litter"
+  },
+  "nd": {
+   "type": "strands",
+   "scale": 16,
+   "layers": 6,
+   "width": 0.035,
+   "spread": 1,
+   "density": "litter"
+  }
+ },
+ "base": {
+  "height": "0.15 + 0.35*n + 0.25*clod",
+  "albedo": "mix(soil_dark, soil_light, n)*(0.6 + 0.6*clod)",
+  "roughness": "0.95"
+ },
+ "layers": [
+  {
+   "name": "pebbles",
+   "mask": "smoothstep(0.02, 0.06, peb.edge)",
+   "height": "0.3 + 0.35*n + 0.4*peb.h",
+   "albedo": "mix(pebble_dark, pebble_light, peb.id)*(0.7 + 0.5*clod)",
+   "roughness": 0.8
+  },
+  {
+   "name": "moss",
+   "use": "moss",
+   "mask": "smoothstep(0.0, 0.14, n - 0.75 + 0.5*moss)",
+   "height": "below.height + 0.12*clod + 0.05"
+  },
+  {
+   "name": "needles",
+   "mask": "smoothstep(0.1, 0.4, nd.mask)",
+   "height": "below.height + 0.08*nd.mask",
+   "albedo": "mix(needle_dark, needle_light, nd.id)",
+   "roughness": 0.85
+  },
+  {
+   "name": "twigs",
+   "mask": "smoothstep(0.1, 0.4, tw.mask)",
+   "height": "below.height + 0.18*tw.mask",
+   "albedo": "mix(twig_dark, twig_light, tw.id)",
+   "roughness": 0.9
+  }
+ ]
 }

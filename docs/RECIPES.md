@@ -31,7 +31,7 @@ A recipe is a JSON file describing one surface. Position goes in; height, colour
 | `params` | Controls exposed to whoever uses the texture. Numbers, or `"#rrggbb"` colours. They become struct fields, uniforms or constants in generated code. A parameter called `time` gets an Animate button in the gallery. |
 | `nodes` | Named techniques and expressions, in any order. |
 | `base`, `layers` | The output, below. |
-| `extends` | Start from another recipe. `params` and `nodes` merge by key, layers by name. |
+| `extends` | Start from another recipe. `params` and `nodes` merge by key, `base` by channel (give only the channels you change), layers by name. A node given with a `type` replaces the parent's; without one it only changes the options you list. |
 
 ## Nodes
 
@@ -65,6 +65,29 @@ Every node also takes `uv` (or `p`), the position to evaluate at. This is how wa
 | `use`, `with`, `uv`, `seed` | Take channels from another recipe, setting its parameters. `uv` repositions it; multiply only by whole numbers to keep tiling. |
 
 Inside a layer, `below.height`, `below.albedo` and so on read the surface so far, and `mask` is the final mask.
+
+## Recolouring
+
+Every colour in a preset is a parameter: `ptexture describe ashlar` lists `stone`, `mortar` and `grime_color`, and `--set mortar="#2b2d33"` changes one. A colour parameter is the *base* colour of that ingredient, before variation and lighting, so the picture is not that exact colour. `ptexture check` prints the mean base colour as an sRGB hex and what it shows as once lit; adjust the parameter and compare until it matches your palette.
+
+## Wear, dirt and patina
+
+History goes where the shape says it should. These masks are the usual starting points; put them in a layer's `mask` and tune the two thresholds by looking.
+
+| Effect | Mask | Why |
+|---|---|---|
+| Dirt in recesses | `smoothstep(0.45, 0.25, below.height)` | low places collect it |
+| Rubbed high spots | `smoothstep(0.6, 0.8, below.height)` | high places are touched |
+| Worn edges of bricks, panels, cells | `1.0 - smoothstep(0.0, 0.15, b.edge)` (use the node's edge or `h` channel) | edges chip first |
+| Blotchy coverage (moss, rust, verdigris) | `smoothstep(0.45, 0.6, big + 0.3*(fine - 0.5))` with `big` an fbm at scale 2 to 4 and `fine` at 16 or more | large shapes with a ragged border |
+| Streaks running down | an fbm with `"scale": [24, 2]` (stretched along v), multiplied into the mask | water runs downward |
+| Halo around a patch | `smoothstep(a - 0.1, a, n) - smoothstep(a, a + 0.02, n)` | stains spread beyond their source |
+
+Give the layer its own `roughness`, and `metallic` where bare metal shows: a change of material that only changes colour looks painted on. Add a little `height` (`"below.height + 0.02"`, `"mode": "max"`) when the layer has thickness.
+
+**Continuous boards or strips.** The `brick` node always has end joints. For boards that run the full length, feed it a constant along the board: `"uv": "vec2(0.5, uv.x)"` gives vertical boards with no joints.
+
+**Bigger craters.** Halving `scale` on `craters` doubles their width but not their depth, so they look shallower: double `depth` as well. With `scale` 1 the largest size has one cell, so whether there is a big crater at all depends on the seed; look at `ptexture preview --seeds 1..12` and choose.
 
 ## Keeping it tileable
 

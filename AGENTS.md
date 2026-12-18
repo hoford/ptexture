@@ -6,10 +6,14 @@ ptexture turns a short JSON recipe into a realistic surface, as PBR images, as s
 
 1. **Find a preset.** `ptexture find "mossy castle wall"` ranks the presets for a need and shows each one's parameters and the forms it can be delivered in. `ptexture list` shows all of them; `ptexture describe brick_wall` gives detail.
 2. **Adjust it.** `--set age=0.8 --set brick="#7a4a30"`. A dotted path reaches anything: `--set nodes.bricks.rows=16`. `--seed 7` gives a sibling.
-3. **Look at it.** `ptexture preview brick_wall --set age=0.8 --out /tmp/p.png`, then view the image. Judge it by eye; numbers cannot tell you it looks wrong.
+3. **Look at it.** `ptexture preview brick_wall --set age=0.8 --out /tmp/p.png`, then view the image. Judge it by eye; numbers cannot tell you it looks wrong. Ask the picture the question you have:
+   - What does a parameter do? `--sweep age` draws five values side by side. Which seed? `--seeds 1..12`.
+   - Does it repeat? `--repeat 3`. Is it readable under text on a phone? `--screen 360x640 --tile 240 --text "#ffffff"` prints the contrast.
+   - Why does it look wrong? `--channels` shows albedo, height, normal, roughness, metallic and occlusion separately.
+   - Does it match the palette? Every preview and `ptexture check` print the colour as shown; every colour in a preset is a parameter you can `--set`.
 4. **Deliver it.**
    - Images: `ptexture bake brick_wall --size 1024 --out assets`
-   - Code: `ptexture emit brick_wall --target glsl|hlsl|wgsl|msl|agsl|cpp|java|js --out src`
+   - Code: `ptexture emit brick_wall --target glsl|hlsl|wgsl|msl|agsl|cpp|java|js --out src`. In Java, C++ and JS, `r, g, b` is the unlit base colour; call `lit(...)` for a finished one.
    - Remote Compose: `ptexture emit brick_wall --target rc --out rc` (add `--image` for widgets and software renderers)
 
 Integration snippets for each target are in `docs/DEPLOY.md`; Remote Compose and Android AGSL are in `docs/REMOTE_COMPOSE.md`.
@@ -31,7 +35,7 @@ To explore parameters by hand, `ptexture lab` writes a Remote Compose app showin
 
 ## Making a new material
 
-Start from the nearest preset with `"extends"`, or combine presets with `"use"`. Write from nothing only when neither fits. Format: `docs/RECIPES.md`. Which technique suits which surface: `docs/SURVEY.md`, section 1.
+Start from the nearest preset with `"extends"`, or combine presets with `"use"`. Write from nothing only when neither fits. Format, recolouring and a table of wear and patina masks: `docs/RECIPES.md`. Which technique suits which surface: `docs/SURVEY.md`, section 1.
 
 ```json
 { "extends": "cobblestone", "name": "icy_cobbles", "params": { "wet": 0.5, "stone": "#6f7880" },
@@ -57,6 +61,8 @@ Then run `ptexture check recipe.json`. It exits 2 with specific warnings for sea
 | Looks noisy up close | Relief too high for fine detail; lower its weight in `height`, not `relief` |
 | Flat | Relief too low, or height built only from low frequencies |
 | Metal looks black | `albedo` is the reflectance of a metal; keep it above 0.3 |
+| Colour does not match the hex you set | A colour parameter is a base colour before variation and light; read the shown colour from `check` and adjust |
+| Drawing `r, g, b` from generated code looks flat | It is unlit; use `lit()` (see `docs/DEPLOY.md`) |
 | Normals inverted in Unreal or DirectX | Bake with `--normal-y down` |
 | `emit --target rc` or `agsl` refuses a preset | It uses a simulation; add `--image` (rc) or bake images |
 | Remote Compose surface differs in detail from the baked one | Expected: those targets hash with floats. Preview with `--hash float` |

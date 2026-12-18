@@ -39,7 +39,7 @@ export function catalogue() {
 export function findPresets(query, { limit = 6 } = {}) {
   const asked = [...new Set(words(query))].filter(w => !GENERIC.has(w)), out = [];
   for (const e of catalogue()) {
-    const fields = [[5, words(e.name)], [4, e.tags.flatMap(words)], [2, words(e.description)], [1, e.params.flatMap(p => [...words(p.name), ...words(p.doc)])]].map(([w, ws]) => [w, new Set(ws.map(stem))]);
+    const fields = [[5, words(e.name)], [4, e.tags.flatMap(words)], [2, words(e.description)], [1, e.params.filter(p => p.type === 'number').flatMap(p => [...words(p.name), ...words(p.doc)])]].map(([w, ws]) => [w, new Set(ws.map(stem))]);
     let score = 0; const why = [];
     for (const q of asked) {
       const hit = c => Math.max(0, ...fields.filter(([, set]) => set.has(stem(c))).map(([w]) => w));

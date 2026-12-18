@@ -12,7 +12,7 @@ const indent = (s, n) => s.replace(/^(?=.)/gm, ' '.repeat(n));
 const IVAR = (n) => ({ k: 'var', n, t: 'int' });
 
 // Pieces every target needs: statements for the surface, the height alone, and the simulations.
-function parts(pr) {
+function parts(pr, extra = []) { // extra: kernels the wrapper itself calls
   const surf = slice(pr, OUT), hgt = slice(pr, ['out_height']), sims = simsUsed(pr, surf);
   const simFn = (s, q) => { // statements computing an init or step call, with uv at the cell centre
     const bs = slice(pr, q.refs), pos = q.refs.has('uv') || bs.some(b => b.refs.has('uv')), foot = q.refs.has('fw') || bs.some(b => b.refs.has('fw'));
@@ -25,7 +25,7 @@ function parts(pr) {
   const sf = sims.map(s => ({ s, init: simFn(s, s.init), step: simFn(s, s.step) }));
   return {
     surf: bindStmts(surf), hgt: [...bindStmts(hgt.slice(0, -1)), { k: 'ret', t: 'float', e: hgt.at(-1).e }],
-    sims: sf, evalFns: closure(callsOf(surf), pr), allFns: closure([...callsOf(surf), ...sf.flatMap(q => [...q.init.calls, ...q.step.calls])], pr),
+    sims: sf, evalFns: closure([...callsOf(surf), ...extra], pr), allFns: closure([...callsOf(surf), ...sf.flatMap(q => [...q.init.calls, ...q.step.calls]), ...extra], pr),
   };
 }
 const passFns = q => closure(q.calls);
@@ -37,7 +37,8 @@ const header = (pr, c) => [
 
 /* ---------- shaders ---------- */
 function shader(pr, target, opts) {
-  const { T, stmts, fn } = vectorPrinter(target), q = parts(pr), N = pr.name, solid = pr.solid;
+  const { T, stmts, fn } = vectorPrinter(target), N = pr.name, solid = pr.solid;
+  const q = parts(pr, target === 'agsl' && opts.main !== false ? (solid ? ['pt_display'] : ['pt_shade', 'pt_display']) : []);
   const P = solid ? 'p' : 'uv', V = T.type(solid ? 'vec3' : 'vec2'), F3 = T.type('vec3'), F2 = T.type('vec2');
   const w = target === 'wgsl', uniform = opts.params === 'uniform', f = v => T.num(v), ag = target === 'agsl';
   if (ag && q.sims.length) throw new PtError(`${N}: a shader in Remote Compose cannot run the simulation behind ${q.sims.map(z => `'${z.s.node}'`).join(', ')}; use 'ptexture bake ${N}' and show the image`);
@@ -102,42 +103,6 @@ function shader(pr, target, opts) {
 }
 
 // AGSL entry point: lights the surface, so the shader can be drawn as it is. Matches the software preview's lighting.
-const AGSL_LIGHT = `float3 pt_env(float up, float rough) { // soft studio light: bright overhead, warm bounce below
-  float t = up * 0.5 + 0.5;
-  float box = 1.0 / (1.0 + exp(-(up - 0.45) / ((0.05 + rough * 0.9) * 0.35))) * (1.9 - rough * 0.9);
-  float hz = up / (0.12 + rough);
-  float hor = exp(-hz * hz) * 0.35;
-  return float3(0.16 + 0.22 * t + box * 0.62 + hor, 0.16 + 0.25 * t + box * 0.64 + hor * 0.95, 0.17 + 0.32 * t + box * 0.68 + hor * 0.85) * 0.75;
-}
-float3 pt_display(float3 lin) { // tone curve, then sRGB encoding
-  float3 c = max(lin, float3(0.0)) * 0.8;
-  float peak = max(c.r, max(c.g, c.b));
-  if (peak >= 0.76) {
-    float np = 1.0 - 0.0576 / (peak - 0.52);
-    float g = 1.0 - 1.0 / (0.15 * (peak - np) + 1.0);
-    c = c * (np / peak) * (1.0 - g) + float3(np * g);
-  }
-  c = clamp(c, float3(0.0), float3(1.0));
-  return mix(c * 12.92, 1.055 * pow(c, float3(1.0 / 2.4)) - 0.055, step(float3(0.0031308), c));
-}
-`;
-const AGSL_PBR = `float3 pt_shade(PtSurface s, float3 n, float3 v, float3 l) { // y points down the screen
-  float a = max(s.roughness * s.roughness, 0.004);
-  float3 h = normalize(l + v);
-  float nl = max(dot(n, l), 0.0);
-  float nv = max(dot(n, v), 0.001);
-  float nh = max(dot(n, h), 0.0);
-  float dd = nh * nh * (a * a - 1.0) + 1.0;
-  float d = a * a / (3.14159265 * dd * dd);
-  float g = 0.5 / (nl * sqrt(nv * nv * (1.0 - a * a) + a * a) + nv * sqrt(nl * nl * (1.0 - a * a) + a * a) + 0.00001);
-  float3 r = 2.0 * dot(n, v) * n - v;
-  float3 f0 = mix(float3(0.04), s.albedo, s.metallic);
-  float3 f = f0 + (1.0 - f0) * pow(1.0 - max(dot(v, h), 0.0), 5.0);
-  float3 diff = s.albedo * (1.0 - s.metallic);
-  float3 gloss = f0 + (max(float3(1.0 - s.roughness), f0) - f0) * pow(1.0 - nv, 5.0) * (1.0 - s.roughness);
-  return (diff / 3.14159265 * (1.0 - f) + d * g * f) * nl * 3.4 + diff * pt_env(-n.y, 1.0) * s.ao * 0.8 + pt_env(-r.y, s.roughness) * gloss * s.ao + s.emission;
-}
-`;
 export const AGSL_UNIFORMS = {
   flat: { pt_tile: 'pixels across one tile (flat view)', pt_offset: 'scroll in pixels (x, y; flat view)', pt_light: 'direction to the light: x right, y down, z towards the viewer',
     pt_size: 'size of the drawn box in pixels (x, y; sphere and wall views)', pt_view: '0 flat and edge to edge, 1 wrapped on a sphere, 2 a wall seen at an angle', pt_turn: 'rotation in turns: about the vertical axis, then tilt (sphere and wall views)' },
@@ -150,7 +115,7 @@ float3 pt_tilt(float3 p, float c, float s) { return float3(p.x, p.y * c - p.z * 
 function agslMain(pr) {
   const N = pr.name, u = AGSL_UNIFORMS[pr.solid ? 'solid' : 'flat'], ty = { pt_tile: 'float', pt_view: 'float', pt_turn: 'float2', pt_offset: 'float2', pt_size: 'float2', pt_light: 'float3' };
   const us = Object.entries(u).map(([n, d]) => `uniform ${ty[n]} ${n}; // ${d}\n`).join(''), wrap = pr.domain === 'tile' ? 'fract(uv)' : 'uv';
-  return pr.solid ? `${us}${AGSL_LIGHT}${AGSL_TURN}half4 main(float2 xy) { // a lit globe that fills the box; transparent outside it
+  return pr.solid ? `${us}${AGSL_TURN}half4 main(float2 xy) { // a lit globe that fills the box; transparent outside it
   float rad = 0.48 * min(pt_size.x, pt_size.y);
   float2 q = (xy - 0.5 * pt_size) / rad;
   float r2 = dot(q, q);
@@ -168,7 +133,7 @@ function agslMain(pr) {
   float edge = clamp((1.0 - sqrt(r2)) * rad, 0.0, 1.0);
   return half4(half3(pt_display(c) * edge), half(edge));
 }
-` : `${us}${AGSL_LIGHT}${AGSL_PBR}${AGSL_TURN}half4 main(float2 xy) {
+` : `${us}${AGSL_TURN}half4 main(float2 xy) {
   float2 uv = (xy + pt_offset) / pt_tile;
   float fw = 1.0 / pt_tile;
   float3 tx = float3(1.0, 0.0, 0.0); // the surface's u, v and outward directions on screen
@@ -217,7 +182,7 @@ function agslMain(pr) {
   }
   PtSurface s = ${N}_surface(${wrap}, fw);
   float3 n = normalize(tx * s.normal.x + ty * s.normal.y + tz * s.normal.z);
-  float3 c = pt_shade(s, n, v, normalize(pt_light));
+  float3 c = pt_shade(s.albedo, n, s.roughness, s.metallic, s.ao, s.emission, v, normalize(pt_light));
   return half4(half3(pt_display(c) * cover), half(cover));
 }
 `;
@@ -305,12 +270,13 @@ inline vec3 cross(vec3 a, vec3 b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a
 struct Grid { int n = 0; std::vector<vec4> d; const vec4& at(int x, int y) const { return d[size_t(y) * n + x]; } };
 struct Surface { vec3 albedo; float height; vec3 normal; float roughness; vec3 emission; float metallic, ao; };
 inline uint8_t unorm8(float v) { return uint8_t(clamp(v, 0.0f, 1.0f) * 255.0f + 0.5f); }
+inline uint32_t argb8(vec3 c) { return 0xFF000000u | uint32_t(unorm8(c.x)) << 16 | uint32_t(unorm8(c.y)) << 8 | uint32_t(unorm8(c.z)); } // packs an sRGB colour
 inline uint8_t srgb8(float v) { v = clamp(v, 0.0f, 1.0f); return unorm8(v <= 0.0031308f ? v * 12.92f : 1.055f * std::pow(v, 1.0f / 2.4f) - 0.055f); }
 } // namespace pt
 #endif
 `;
 function cpp(pr) {
-  const { T, stmts, fn } = vectorPrinter('cpp'), q = parts(pr), solid = pr.solid, C = camel(pr.name), f = T.num;
+  const { T, stmts, fn } = vectorPrinter('cpp'), q = parts(pr, [pr.solid ? 'pt_lit_globe' : 'pt_lit']), solid = pr.solid, C = camel(pr.name), f = T.num;
   T.param = n => n;
   const V = solid ? 'vec3' : 'vec2', P = solid ? 'p' : 'uv';
   const ps = pr.params.map(p => `  ${p.t} ${p.name} = ${p.t === 'vec3' ? `vec3(${p.value.map(f).join(', ')})` : f(p.value)};${p.doc ? ` // ${p.doc}` : ''}\n`).join('');
@@ -332,6 +298,9 @@ ${normal}    return Surface{out_albedo, out_height, nrm, out_roughness, out_emis
   }
   float height(${V} ${P}, float fw = 0.0f) const {
 ${stmts(q.hgt, '    ')}  }
+  // The finished colour of a surface point under one light: sRGB in 0..1 (pt::argb8 packs it). Albedo alone is unlit and looks flat.
+  // ${solid ? 'light is a direction in the globe\'s own frame.' : 'light is a direction: x towards +u, y towards +v, z out of the surface. Try {-0.55, -0.6, 0.62}.'}
+  vec3 lit(const Surface& s, vec3 light) const { return ${solid ? 'pt_lit_globe(s.albedo, s.normal, s.emission, light)' : 'pt_lit(s.albedo, s.normal, s.roughness, s.metallic, s.ao, s.emission, light)'}; }
 ${sims.length ? `  void init() {\n${sims.map(s => s.run).join('')}  }\n` : ''}${solid ? '' : `  // Fills size*size RGBA8 images; any pointer may be null. orm = occlusion, roughness, metallic.
   // Row 0 is v = 0. The normal map has green pointing up the image (OpenGL / glTF convention).
   void bake(int size, uint8_t* albedo, uint8_t* normal, uint8_t* orm, float* heightOut = nullptr) const {
@@ -366,7 +335,7 @@ ${sims.length ? `  const Grid* state = nullptr;
 
 /* ---------- Java and JavaScript ---------- */
 function scalarParts(pr, target) {
-  const pp = scalarPrinter(target), q = parts(pr);
+  const pp = scalarPrinter(target), q = parts(pr, [pr.solid ? 'pt_lit_globe' : 'pt_lit']);
   const asg = { albedo: ['r', 'g', 'b'], emission: ['er', 'eg', 'eb'], height: ['height'], roughness: ['roughness'], metallic: ['metallic'], ao: ['ao'] };
   return { pp, q, asg };
 }
@@ -433,10 +402,19 @@ ${solid ? '' : `
       if (heights != null) heights[i] = height;
     }
   }
-  private static int u8(float v) { return (int)(Math.min(Math.max(v, 0.0f), 1.0f) * 255.0f + 0.5f); }
-  private static int argb(float r, float g, float b) { return 0xFF000000 | u8(r) << 16 | u8(g) << 8 | u8(b); }
-  private static float srgb(float v) { return v <= 0.0031308f ? v * 12.92f : 1.055f * (float)Math.pow(v, 1.0 / 2.4) - 0.055f; }
 `}
+  /** The finished colour of the last eval() under one light, as packed sRGB (0xAARRGGBB). r, g, b alone are unlit and look flat.
+   *  ${solid ? 'The light is a direction in the globe\'s own frame.' : 'The light is a direction: x towards +u, y towards +v, z out of the surface. Try lit(-0.55f, -0.6f, 0.62f).'} */
+  public int lit(float lx, float ly, float lz) {
+    float c = ${solid ? 'pt_lit_globe(r, g, b, nx, ny, nz, er, eg, eb, lx, ly, lz)' : 'pt_lit(r, g, b, nx, ny, nz, roughness, metallic, ao, er, eg, eb, lx, ly, lz)'};
+    return argb(c, r1, r2);
+  }
+  /** Packs three 0..1 values as 0xAARRGGBB. */
+  public static int argb(float r, float g, float b) { return 0xFF000000 | u8(r) << 16 | u8(g) << 8 | u8(b); }
+  /** Linear to sRGB, for showing r, g, b or er, eg, eb directly. */
+  public static float srgb(float v) { return v <= 0.0031308f ? v * 12.92f : 1.055f * (float)Math.pow(v, 1.0 / 2.4) - 0.055f; }
+  private static int u8(float v) { return (int)(Math.min(Math.max(v, 0.0f), 1.0f) * 255.0f + 0.5f); }
+
 ${sims.length ? `  private float[] state;
   private int stateN;
   private float[] simulate(int id, int n, int steps) {
@@ -496,12 +474,21 @@ ${solid ? `  const rl = Math.hypot(p_x, p_y, p_z), kx = rl / Math.hypot(p_x + e,
   const l = Math.hypot(n[0], n[1], n[2]);
   return [n[0] / l, n[1] / l, n[2] / l];
 }
+const lit0 = new Float64Array(10);
+// The finished colour under one light, as sRGB [r, g, b] in 0..1. Albedo alone is unlit and looks flat.
+// ${solid ? 'The light is a direction in the globe\'s own frame.' : 'The light is a direction: x towards +u, y towards +v, z out of the surface. Try -0.55, -0.6, 0.62.'}
+function lit(${pos}, fw, lx, ly, lz) {
+  surface(${pos}, fw, lit0, 0);
+  const n = normal(${pos}, fw), s = lit0;
+  const c = ${solid ? 'pt_lit_globe(s[0], s[1], s[2], n[0], n[1], n[2], s[7], s[8], s[9], lx, ly, lz)' : 'pt_lit(s[0], s[1], s[2], n[0], n[1], n[2], s[4], s[5], s[6], s[7], s[8], s[9], lx, ly, lz)'};
+  return [c, r1, r2];
+}
 return {
   name: '${pr.name}', domain: '${pr.domain}', relief: ${R}, params: P,
   /** Runs simulations; call once, and again after changing params. */
   init() { ${q.sims.map(({ s }) => `${s.grid} = simulate(${s.n}, ${s.steps}, ${s.grid}_init, ${s.grid}_step);`).join(' ')} return this; },
   grids(v) { if (v) { ${q.sims.map(({ s }) => `${s.grid} = v.${s.grid};`).join(' ')} return this; } return { ${q.sims.map(({ s }) => s.grid).join(', ')} }; },
-  surface, height, normal,
+  surface, height, normal, lit,
 };
 `;
 }

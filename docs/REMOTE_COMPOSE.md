@@ -23,6 +23,20 @@ Each `.rc.json` is a complete document that also carries a reusable component na
            "children": [{ "BrickWallSurface": { "age": 0.8, "tile": 160 } }] } }
 ```
 
+A complete screen with a surface behind text (this exact document was converted and run in the Kobento web player):
+
+```json
+{ "header": { "apiLevel": 7, "width": 360, "height": 640, "profiles": 513, "contentDescription": "Settings" },
+  "components": { "AshlarSurface": "…copied from ashlar.rc.json…" },
+  "root": { "box": { "modifiers": ["fillMaxSize"], "children": [
+    { "AshlarSurface": { "tile": 240, "wear": 0.3 } },
+    { "column": { "modifiers": ["fillMaxSize", { "padding": 24 }, { "spacedBy": 20 }], "children": [
+      { "text": { "value": "Settings", "fontSize": 22, "color": "#FFE0A458" } },
+      { "text": { "value": "Account", "fontSize": 16, "color": "#FFFFFFFF" } } ] } } ] } } }
+```
+
+Children of a box are drawn in order, so the surface comes first and the text after it. Colours in a document are `#AARRGGBB`.
+
 It fills its parent. Every numeric parameter of the recipe is a parameter of the component, plus:
 
 | Parameter | Meaning | Default |
@@ -43,6 +57,14 @@ Colours are fixed when the document is generated: change them with `--set brick=
 Convert the JSON with Kobento (`convert` in the Kobento MCP tools, or `json2rc`). Converted shader documents fit the `androidx` profile; image documents also fit `widgets`.
 
 ## Seeing what it will look like
+
+Without a player, this shows the screen as the shader component will draw it, with sample text and its contrast:
+
+```
+ptexture preview ashlar --set stone="#4a4d57" --hash float --screen 360x640 --tile 240 --text "#ffffff" --out /tmp/screen.png
+```
+
+It uses the same lighting as the component at its default light, and matched the Kobento web player's render of the document above. To render the real document, convert it with the Kobento tools (`convert` with `looks` and `sizes` returns pictures); nothing in this repository renders `.rc.json`.
 
 AGSL has no integer operations, so these targets hash with floats instead. The texture is as random and tiles the same way, but it is a different instance from the one the other targets draw: bricks chip in different places. To preview or check exactly what Remote Compose shows:
 

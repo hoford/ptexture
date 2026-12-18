@@ -1,25 +1,80 @@
 {
-  "name": "asphalt",
-  "description": "Road asphalt with exposed aggregate",
-  "tags": ["ground", "road", "urban"],
-  "size": 1,
-  "relief": 0.012,
-  "params": {
-    "wear": { "value": 0.4, "min": 0, "max": 1, "doc": "exposed stones and cracks" },
-    "wet": { "value": 0, "min": 0, "max": 1, "doc": "puddles" }
+ "name": "asphalt",
+ "description": "Road asphalt with exposed aggregate",
+ "tags": [
+  "ground",
+  "road",
+  "urban"
+ ],
+ "size": 1,
+ "relief": 0.012,
+ "params": {
+  "wear": {
+   "value": 0.4,
+   "min": 0,
+   "max": 1,
+   "doc": "exposed stones and cracks"
   },
-  "nodes": {
-    "st": { "type": "scatter", "shape": "angular", "scale": 46, "layers": 4, "size": 0.55, "vary": 0.6 },
-    "f": { "type": "fbm", "scale": 70, "octaves": 3, "gain": 0.7 },
-    "low": { "type": "fbm", "scale": 2, "octaves": 5 },
-    "cr": { "type": "cracks", "scale": 3, "width": 0.02, "levels": 3, "rough": 0.8, "coverage": "0.9*wear - 0.1" }
+  "wet": {
+   "value": 0,
+   "min": 0,
+   "max": 1,
+   "doc": "puddles"
   },
-  "base": {
-    "height": "0.45 + 0.4*st.h + 0.2*(f - 0.5) + 0.18*(low - 0.5) - 0.4*cr.mask",
-    "albedo": "mix(#2a2a2c*(0.7 + 0.6*f), mix(#4a4845, #8b857c, st.id), st.mask*smoothstep(0.35, 0.9, st.h + 0.5*wear)*(0.35 + 0.65*wear))*(1.0 - 0.7*cr.mask)*(0.85 + 0.3*low)",
-    "roughness": "0.88 - 0.12*st.h"
+  "tar": {
+   "value": "#2a2a2c",
+   "doc": "binder between stones"
   },
-  "layers": [
-    { "name": "water", "mask": "smoothstep(0.03, -0.03, below.height + 0.6*(low - 0.5) - 0.7*wet)", "height": "0.35 + 0.1*wet", "albedo": "below.albedo*0.4", "roughness": 0.04 }
-  ]
+  "stone_dark": {
+   "value": "#4a4845",
+   "doc": "darkest aggregate"
+  },
+  "stone_light": {
+   "value": "#8b857c",
+   "doc": "lightest aggregate"
+  }
+ },
+ "nodes": {
+  "st": {
+   "type": "scatter",
+   "shape": "angular",
+   "scale": 46,
+   "layers": 4,
+   "size": 0.55,
+   "vary": 0.6
+  },
+  "f": {
+   "type": "fbm",
+   "scale": 70,
+   "octaves": 3,
+   "gain": 0.7
+  },
+  "low": {
+   "type": "fbm",
+   "scale": 2,
+   "octaves": 5
+  },
+  "cr": {
+   "type": "cracks",
+   "scale": 3,
+   "width": 0.02,
+   "levels": 3,
+   "rough": 0.8,
+   "coverage": "0.9*wear - 0.1"
+  }
+ },
+ "base": {
+  "height": "0.45 + 0.4*st.h + 0.2*(f - 0.5) + 0.18*(low - 0.5) - 0.4*cr.mask",
+  "albedo": "mix(tar*(0.7 + 0.6*f), mix(stone_dark, stone_light, st.id), st.mask*smoothstep(0.35, 0.9, st.h + 0.5*wear)*(0.35 + 0.65*wear))*(1.0 - 0.7*cr.mask)*(0.85 + 0.3*low)",
+  "roughness": "0.88 - 0.12*st.h"
+ },
+ "layers": [
+  {
+   "name": "water",
+   "mask": "smoothstep(0.03, -0.03, below.height + 0.6*(low - 0.5) - 0.7*wet)",
+   "height": "0.35 + 0.1*wet",
+   "albedo": "below.albedo*0.4",
+   "roughness": 0.04
+  }
+ ]
 }

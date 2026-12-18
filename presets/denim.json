@@ -1,23 +1,66 @@
 {
-  "name": "denim",
-  "description": "Indigo twill cloth",
-  "tags": ["fabric", "clothing"],
-  "size": 0.12,
-  "relief": 0.012,
-  "params": {
-    "dye": { "value": "#2f4a73", "doc": "warp dye" },
-    "fade": { "value": 0.35, "min": 0, "max": 1, "doc": "worn pale areas" }
+ "name": "denim",
+ "description": "Indigo twill cloth",
+ "tags": [
+  "fabric",
+  "clothing"
+ ],
+ "size": 0.12,
+ "relief": 0.012,
+ "params": {
+  "dye": {
+   "value": "#2f4a73",
+   "doc": "warp dye"
   },
-  "nodes": {
-    "n": { "type": "fbm", "scale": 4, "octaves": 5 },
-    "w": { "type": "warp", "scale": 20, "octaves": 2 },
-    "t": { "type": "weave", "weave": "twill", "threads": [96,96], "width": 0.95, "uv": "uv + 0.0015*w" },
-    "slub": { "type": "fbm", "scale": [64,6], "octaves": 2 },
-    "fz": { "type": "fbm", "scale": 100, "octaves": 2 }
+  "fade": {
+   "value": 0.35,
+   "min": 0,
+   "max": 1,
+   "doc": "worn pale areas"
   },
-  "base": {
-    "height": "0.15 + 0.65*t.h + 0.15*fz",
-    "albedo": "mix(#c9c4b6, dye*(0.6 + 0.5*t.id + 0.6*slub), t.warp > 0.5 ? 0.97 - 0.5*fade*smoothstep(0.45, 0.75, n)*t.h : 0.45)*(0.55 + 0.5*t.h)",
-    "roughness": "0.92"
+  "weft": {
+   "value": "#c9c4b6",
+   "doc": "undyed weft thread"
   }
+ },
+ "nodes": {
+  "n": {
+   "type": "fbm",
+   "scale": 4,
+   "octaves": 5
+  },
+  "w": {
+   "type": "warp",
+   "scale": 20,
+   "octaves": 2
+  },
+  "t": {
+   "type": "weave",
+   "weave": "twill",
+   "threads": [
+    96,
+    96
+   ],
+   "width": 0.95,
+   "uv": "uv + 0.0015*w"
+  },
+  "slub": {
+   "type": "fbm",
+   "scale": [
+    64,
+    6
+   ],
+   "octaves": 2
+  },
+  "fz": {
+   "type": "fbm",
+   "scale": 100,
+   "octaves": 2
+  }
+ },
+ "base": {
+  "height": "0.15 + 0.65*t.h + 0.15*fz",
+  "albedo": "mix(weft, dye*(0.6 + 0.5*t.id + 0.6*slub), t.warp > 0.5 ? 0.97 - 0.5*fade*smoothstep(0.45, 0.75, n)*t.h : 0.45)*(0.55 + 0.5*t.h)",
+  "roughness": "0.92"
+ }
 }

@@ -1,30 +1,70 @@
 {
-  "name": "diamond_plate",
-  "description": "Steel tread plate with raised lozenges",
-  "tags": ["metal", "industrial", "floor"],
-  "size": 0.5,
-  "relief": 0.02,
-  "params": {
-    "wear": { "value": 0.4, "min": 0, "max": 1, "doc": "bright polished crowns, dirt between" }
+ "name": "diamond_plate",
+ "description": "Steel tread plate with raised lozenges",
+ "tags": [
+  "metal",
+  "industrial",
+  "floor"
+ ],
+ "size": 0.5,
+ "relief": 0.02,
+ "params": {
+  "wear": {
+   "value": 0.4,
+   "min": 0,
+   "max": 1,
+   "doc": "bright polished crowns, dirt between"
   },
-  "nodes": {
-    "q": "uv*8.0",
-    "cell": "floor(q)",
-    "f": "q - cell - 0.5",
-    "turn": "wrapf(cell.x + cell.y, 2.0) > 0.5 ? vec2(f.x + f.y, f.y - f.x) : vec2(f.x - f.y, f.y + f.x)",
-    "d": "1.0 - length(turn*vec2(1.35, 4.2))",
-    "bump": "smoothstep(0.0, 0.45, d)",
-    "n": { "type": "fbm", "scale": 6, "octaves": 6, "gain": 0.6 },
-    "a": { "type": "fbm", "scale": 70, "octaves": 2 },
-    "s": { "type": "strands", "scale": 6, "layers": 5, "width": 0.01, "spread": 1, "density": 0.6 }
+  "metal_color": {
+   "value": "#9c9ea1",
+   "doc": "the steel"
   },
-  "base": {
-    "height": "0.2 + 0.65*bump + 0.05*(a - 0.5) - 0.05*s.mask",
-    "albedo": "#9c9ea1*(0.7 + 0.3*a + 0.25*bump*wear)",
-    "roughness": "0.42 - 0.2*bump*wear + 0.15*a",
-    "metallic": 1
+  "dirt_color": {
+   "value": "#3a3128",
+   "doc": "dirt in the low areas"
+  }
+ },
+ "nodes": {
+  "q": "uv*8.0",
+  "cell": "floor(q)",
+  "f": "q - cell - 0.5",
+  "turn": "wrapf(cell.x + cell.y, 2.0) > 0.5 ? vec2(f.x + f.y, f.y - f.x) : vec2(f.x - f.y, f.y + f.x)",
+  "d": "1.0 - length(turn*vec2(1.35, 4.2))",
+  "bump": "smoothstep(0.0, 0.45, d)",
+  "n": {
+   "type": "fbm",
+   "scale": 6,
+   "octaves": 6,
+   "gain": 0.6
   },
-  "layers": [
-    { "name": "dirt", "mask": "wear*(1.0 - bump)*smoothstep(0.4, 0.7, n)", "albedo": "#3a3128", "roughness": 0.9, "metallic": 0, "opacity": 0.85 }
-  ]
+  "a": {
+   "type": "fbm",
+   "scale": 70,
+   "octaves": 2
+  },
+  "s": {
+   "type": "strands",
+   "scale": 6,
+   "layers": 5,
+   "width": 0.01,
+   "spread": 1,
+   "density": 0.6
+  }
+ },
+ "base": {
+  "height": "0.2 + 0.65*bump + 0.05*(a - 0.5) - 0.05*s.mask",
+  "albedo": "metal_color*(0.7 + 0.3*a + 0.25*bump*wear)",
+  "roughness": "0.42 - 0.2*bump*wear + 0.15*a",
+  "metallic": 1
+ },
+ "layers": [
+  {
+   "name": "dirt",
+   "mask": "wear*(1.0 - bump)*smoothstep(0.4, 0.7, n)",
+   "albedo": "dirt_color",
+   "roughness": 0.9,
+   "metallic": 0,
+   "opacity": 0.85
+  }
+ ]
 }

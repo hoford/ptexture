@@ -9,8 +9,13 @@ const USAGE = `ptexture - procedural textures from JSON recipes
   ptexture find "<what you need>" [--json]           presets that suit a need, with how each can be delivered
   ptexture list [--nodes | --functions] [--json]     presets, techniques, or expression helpers
   ptexture describe <preset | node> [--json]         parameters, channels, ranges
-  ptexture preview <recipe> [--out f.png]            lit render to look at
-                [--hash float]                       as the agsl and rc targets draw it
+  ptexture preview <recipe> [--out f.png]            lit render to look at; prints the colour as shown
+                --flat | --repeat 3                  the flat view alone, or 3 x 3 repeats to judge repetition
+                --screen 360x640 --tile 240          a screen in dp, one repeat every 240 dp
+                --text "#ffffff"                     sample text on top, with its contrast
+                --channels                           albedo, height, normal, roughness, metallic, occlusion
+                --seeds 1..12 | --sweep age[=0..1]   labelled contact sheet of seeds, or of one parameter
+                --hash float                         as the agsl and rc targets draw it
   ptexture check <recipe>... [--json]                seams, ranges, plausibility, cost
   ptexture bake <recipe> [--size 1024] [--out dir]   PBR maps: albedo, normal, orm, 16-bit height
                 [--normal-y up|down] [--grids]
@@ -25,8 +30,8 @@ const USAGE = `ptexture - procedural textures from JSON recipes
 --set name=value overrides a parameter, or any path: --set age=0.7 --set nodes.bricks.cols=6 --set relief=0.05
 --seed n gives a different but equally distributed texture.`;
 
-const args = process.argv.slice(2), cmd = args.shift(), pos = [], opt = {}, sets = {};
-const FLAGS = new Set(['json', 'nodes', 'functions', 'minify', 'grids', 'help', 'image']);
+const args = process.argv.slice(2), cmd = ['--help', '-h'].includes(args[0]) ? (args.shift(), 'help') : args.shift(), pos = [], opt = {}, sets = {};
+const FLAGS = new Set(['json', 'nodes', 'functions', 'minify', 'grids', 'help', 'image', 'flat', 'channels', 'sphere']);
 try {
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
@@ -98,15 +103,18 @@ async function run() {
       console.log(`\nNodes: ${Object.entries(r.nodes ?? {}).map(([k, v]) => `${k}${v.type ? `:${v.type}` : ''}`).join(', ')}\nLayers: ${(r.layers ?? []).map(l => l.name ?? l.use).join(', ') || 'none'}`);
     }
   } else if (cmd === 'preview') {
-    const m = await evaluate(recipe(pos[0]), { size: Number(opt.size ?? 512), hash: hashOpt() }), f = opt.out ?? `${m.program.name}_preview.png`;
-    warn(m.program.warnings); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, renderPreview(m, { size: Number(opt.size ?? 512) }).png()); console.log(f);
+    const { contextPreview } = await import('../src/context.js');
+    const r0 = recipe(pos[0]), pr = compileRecipe(r0, { hash: hashOpt() }), f = opt.out ?? `${pr.name}_preview.png`;
+    const r = await contextPreview(r0, { ...opt, hash: hashOpt() });
+    warn(pr.warnings); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, r.png); console.log(f);
+    for (const n of r.notes) console.log(`  ${n}`);
   } else if (cmd === 'check') {
     if (!pos.length) throw new PtError('name at least one recipe');
     const rs = []; for (const p of pos) rs.push(await check(recipe(p), { hash: hashOpt() }));
     if (opt.json) console.log(JSON.stringify(rs, null, 2));
     else for (const r of rs) {
       const s = q => `${q.min}..${q.max} (mean ${q.mean})`;
-      console.log(`${r.warnings.length ? 'WARN' : 'ok  '} ${r.name}\n     seam ${r.seam === null ? 'n/a' : r.seam.toExponential(1)}  height ${s(r.height)}  albedo ${s(r.albedoLuminance)}  roughness ${s(r.roughness)}\n     ${r.evalMsPerMegapixel} ms per megapixel on this CPU${r.simulationMs > 5 ? `, plus ${r.simulationMs} ms of simulation` : ''}`);
+      console.log(`${r.warnings.length ? 'WARN' : 'ok  '} ${r.name}\n     seam ${r.seam === null ? 'n/a' : r.seam.toExponential(1)}  height ${s(r.height)}  albedo ${s(r.albedoLuminance)}  roughness ${s(r.roughness)}\n     base colour ${r.albedoColor} (mean albedo as sRGB)${r.shown ? `; lit it shows as ${r.shown.mean}, from ${r.shown.dark} to ${r.shown.light}` : ''}\n     ${r.evalMsPerMegapixel} ms per megapixel on this CPU${r.simulationMs > 5 ? `, plus ${r.simulationMs} ms of simulation` : ''}`);
       for (const w of r.warnings) console.log(`     - ${w}`);
     }
     if (rs.some(r => r.warnings.length)) process.exitCode = 2;

@@ -1,6 +1,8 @@
 // Objective checks an agent can act on without looking at pixels: seams, ranges, plausibility, cost.
-import { evaluate, instantiate } from './bake.js';
+import { evaluate, instantiate, toSrgb } from './bake.js';
 import { compileRecipe } from './compile.js';
+import { shown } from './context.js';
+import { renderFlat } from './render.js';
 
 export async function check(recipe, opts = {}) {
   const pr = compileRecipe(recipe, opts), warnings = [...pr.warnings], t = instantiate(pr).init();
@@ -28,6 +30,9 @@ export async function check(recipe, opts = {}) {
   if (r.metallic.mean > 0.5 && r.albedoLuminance.mean < 0.15) warnings.push('metal albedo is its reflectance and is normally above 0.3');
   let steep = 0; for (let i = 2; i < m.normal.length; i += 3) if (m.normal[i] < 0.26) steep++;
   if (steep / n > 0.25) warnings.push(`${(steep / n * 100).toFixed(0)}% of the surface is steeper than 75 degrees; lower relief`);
+  const mean = [0, 1, 2].map(c => { let t = 0; for (let i = c; i < m.albedo.length; i += 3) t += m.albedo[i]; return Math.round(toSrgb(Math.min(1, Math.max(0, t / n))) * 255); });
+  r.albedoColor = '#' + mean.map(v => v.toString(16).padStart(2, '0')).join(''); // the mean base colour, as an sRGB hex to compare with a palette
+  if (!pr.solid) r.shown = shown(renderFlat(m, { w: m.w })); // and as it looks once lit
   r.evalMsPerMegapixel = Math.round(m.evalMs / n * 1e6); r.simulationMs = Math.round(m.simMs); r.warnings = warnings;
   delete r.kernels;
   return r;
