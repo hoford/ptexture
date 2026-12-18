@@ -1,0 +1,26 @@
+{
+  "name": "cracked_mud",
+  "description": "Dried lakebed with curled plates",
+  "tags": ["ground", "desert", "nature"],
+  "size": 1.5,
+  "relief": 0.045,
+  "params": {
+    "mud": { "value": "#9a7c5c", "doc": "mud colour" },
+    "width": { "value": 0.06, "min": 0.01, "max": 0.2, "doc": "crack width" }
+  },
+  "nodes": {
+    "w": { "type": "warp", "scale": 8, "octaves": 4 },
+    "v": { "type": "voronoi", "scale": 5, "jitter": 1, "uv": "uv + 0.02*w" },
+    "v2": { "type": "voronoi", "scale": 11, "jitter": 1, "uv": "uv + 0.012*w" },
+    "n": { "type": "fbm", "scale": 8, "octaves": 6 },
+    "f": { "type": "fbm", "scale": 70, "octaves": 3 },
+    "a": "smoothstep(width*0.6, width*1.6, v.edge)",
+    "b": "smoothstep(0.0, 0.05, v2.edge - 0.02)",
+    "curl0": "1.0 - smoothstep(0.0, 0.35, v.edge)"
+  },
+  "base": {
+    "height": "0.08 + a*(0.52 + 0.14*curl0 + 0.14*v.id - 0.16*(1.0 - b) + 0.16*(n - 0.5)) + 0.04*f",
+    "albedo": "mud*mix(0.22, 1.0, a)*mix(0.6, 1.0, b)*(0.62 + 0.4*n + 0.16*v.id + 0.14*f)",
+    "roughness": "0.93"
+  }
+}

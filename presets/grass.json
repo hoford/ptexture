@@ -1,0 +1,20 @@
+{
+  "name": "grass",
+  "description": "Dense short grass seen from above",
+  "tags": ["ground", "nature"],
+  "size": 0.8,
+  "relief": 0.045,
+  "params": {
+    "blade": { "value": "#5c8a2e", "doc": "blade colour" },
+    "dry": { "value": 0.2, "min": 0, "max": 1, "doc": "straw-coloured blades" }
+  },
+  "nodes": {
+    "n": { "type": "fbm", "scale": 3, "octaves": 4 },
+    "a": { "type": "strands", "scale": 13, "layers": 24, "width": 0.11, "spread": 1, "bend": 0.9, "angle": 0.2 }
+  },
+  "base": {
+    "height": "0.08 + 0.8*a.h",
+    "albedo": "mix(hue(blade, -0.02)*0.18, mix(hue(blade, 0.05*(a.id - 0.5)), #b7a35c, step(1.0 - dry, rand(a.id)))*(0.35 + 0.75*a.along)*(0.75 + 0.5*n), smoothstep(0.0, 0.12, a.h))*(0.4 + 0.8*a.h)",
+    "roughness": "0.62"
+  }
+}

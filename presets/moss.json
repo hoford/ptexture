@@ -1,0 +1,21 @@
+{
+  "name": "moss",
+  "description": "Soft cushion moss; made to be layered over other recipes",
+  "tags": ["ground", "nature", "layer"],
+  "size": 0.5,
+  "relief": 0.05,
+  "params": {
+    "tint": { "value": "#5e7a2b", "doc": "moss colour" }
+  },
+  "nodes": {
+    "w": { "type": "warp", "scale": 10, "octaves": 3 },
+    "c": { "type": "worley", "scale": 16, "uv": "uv + 0.01*w" },
+    "f": { "type": "worley", "scale": 60 },
+    "n": { "type": "fbm", "scale": 6, "octaves": 5 }
+  },
+  "base": {
+    "height": "0.2 + 0.4*(1.0 - c.f1) + 0.2*(1.0 - f.f1) + 0.2*n",
+    "albedo": "hue(tint, 0.05*(n - 0.5))*(0.35 + 0.55*(1.0 - f.f1) + 0.35*(1.0 - c.f1))",
+    "roughness": "0.97"
+  }
+}

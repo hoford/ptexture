@@ -1,0 +1,19 @@
+{
+  "name": "carpet",
+  "description": "Deep pile carpet",
+  "tags": ["fabric", "floor", "interior"],
+  "size": 0.5,
+  "relief": 0.05,
+  "params": {
+    "pile": { "value": "#7c2f3a", "doc": "pile colour" }
+  },
+  "nodes": {
+    "n": { "type": "fbm", "scale": 5, "octaves": 3 },
+    "s": { "type": "strands", "scale": 26, "layers": 22, "len": 0.6, "width": 0.2, "spread": 1, "bend": 0.6 }
+  },
+  "base": {
+    "height": "0.1 + 0.8*s.h",
+    "albedo": "pile*(0.35 + 0.8*s.h)*(0.75 + 0.5*s.id)*(0.8 + 0.4*n)",
+    "roughness": "0.97"
+  }
+}

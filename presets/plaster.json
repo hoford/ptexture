@@ -1,0 +1,22 @@
+{
+  "name": "plaster",
+  "description": "Hand-trowelled wall plaster or stucco",
+  "tags": ["wall", "interior", "building"],
+  "size": 2,
+  "relief": 0.012,
+  "params": {
+    "tint": { "value": "#d8cdb8", "doc": "paint colour" },
+    "trowel": { "value": 0.6, "min": 0, "max": 1, "doc": "trowel relief" }
+  },
+  "nodes": {
+    "w": { "type": "warp", "scale": 5, "octaves": 3 },
+    "sweep": { "type": "fbm", "scale": [5,9], "octaves": 5, "mode": "ridged", "uv": "uv + 0.05*w" },
+    "fine": { "type": "fbm", "scale": 60, "octaves": 3, "gain": 0.7 },
+    "low": { "type": "fbm", "scale": 2, "octaves": 3 }
+  },
+  "base": {
+    "height": "0.45 + trowel*0.45*(sweep - 0.35) + 0.1*fine + 0.15*(low - 0.5)",
+    "albedo": "tint*(0.82 + 0.14*low + 0.1*fine + 0.06*sweep)",
+    "roughness": "0.88 - 0.1*sweep"
+  }
+}

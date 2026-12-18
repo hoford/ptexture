@@ -1,0 +1,11 @@
+{
+  "name": "ptexture",
+  "version": "0.1.0",
+  "description": "Procedural texture compiler: JSON recipes of layered techniques -> self-contained GLSL, HLSL, WGSL, Metal, AGSL, C++, Java, JS, Remote Compose components, or baked PBR maps. Zero dependencies.",
+  "type": "module",
+  "bin": { "ptexture": "bin/ptexture.js" },
+  "exports": { ".": "./src/index.js" },
+  "engines": { "node": ">=18" },
+  "files": ["bin", "src", "presets", "docs", "rc", "AGENTS.md", "README.md"],
+  "scripts": { "test": "node --test test/*.test.js", "gallery": "node bin/ptexture.js gallery --out gallery", "lab": "node bin/ptexture.js lab --out rc" }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "mars",
+  "description": "Whole Mars: dust, dark basalt, canyons and polar caps",
+  "tags": ["planet", "space", "solid"],
+  "domain": "solid",
+  "size": 6779000,
+  "relief": 0.035,
+  "params": {
+    "caps": { "value": 0.4, "min": 0, "max": 1, "doc": "polar ice extent" }
+  },
+  "nodes": {
+    "w": { "type": "warp", "scale": 2, "octaves": 5 },
+    "m": { "type": "fbm", "scale": 1.6, "octaves": 8, "gain": 0.52, "uv": "p + 0.2*w" },
+    "d": { "type": "fbm", "scale": 2.4, "octaves": 7, "gain": 0.6, "uv": "p + 0.25*w" },
+    "can": { "type": "fbm", "scale": 1.2, "octaves": 5, "mode": "ridged", "uv": "p + 0.12*w" },
+    "cr": { "type": "craters", "scale": 5, "octaves": 5, "density": 0.4, "age": 0.7 },
+    "rift": "smoothstep(0.78, 0.95, can)*smoothstep(0.5, 0.1, abs(p.y))",
+    "ice": "smoothstep(0.0, 0.03, abs(p.y) - 1.0 + 0.16*caps + 0.06*(d - 0.5))"
+  },
+  "base": {
+    "height": "0.5 + 0.5*(m - 0.5) + 1.2*cr.h - 0.22*rift",
+    "albedo": "mix(mix(#b5653a, #d99a63, m), #54382d, smoothstep(0.5, 0.64, d))*(0.75 + 0.45*m)*(1.0 - 0.35*rift)",
+    "roughness": "0.95"
+  },
+  "layers": [
+    { "name": "ice", "mask": "ice", "height": "below.height + 0.04", "albedo": "#e9e6e2", "roughness": 0.6 }
+  ]
+}

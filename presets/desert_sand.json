@@ -1,0 +1,22 @@
+{
+  "name": "desert_sand",
+  "description": "Wind-rippled dune sand",
+  "tags": ["ground", "desert", "nature"],
+  "size": 2,
+  "relief": 0.035,
+  "params": {
+    "sand": { "value": "#c99a63", "doc": "sand colour" },
+    "ripple": { "value": 0.7, "min": 0, "max": 1, "doc": "ripple height" }
+  },
+  "nodes": {
+    "w": { "type": "warp", "scale": 3, "octaves": 2 },
+    "r": { "type": "phasor", "scale": 5, "freq": 3, "angle": 0.25, "spread": 0.1, "profile": "sine", "uv": "uv + 0.02*w" },
+    "dune": { "type": "fbm", "scale": 1, "octaves": 3, "gain": 0.35 },
+    "g": { "type": "fbm", "basis": "value", "scale": 128, "octaves": 2, "gain": 0.9 }
+  },
+  "base": {
+    "height": "0.2 + 0.45*dune + ripple*0.28*r*r.amp + 0.03*g",
+    "albedo": "sand*(0.72 + 0.22*r + 0.2*dune)*(0.82 + 0.36*g)",
+    "roughness": "0.93"
+  }
+}

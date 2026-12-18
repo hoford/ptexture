@@ -1,0 +1,21 @@
+{
+  "name": "snow",
+  "description": "Wind-packed snow with sparkle",
+  "tags": ["nature", "winter", "ground"],
+  "size": 3,
+  "relief": 0.1,
+  "params": {
+    "drift": { "value": 0.5, "min": 0, "max": 1, "doc": "wind sculpting" }
+  },
+  "nodes": {
+    "n": { "type": "fbm", "scale": 2, "octaves": 6, "gain": 0.42 },
+    "r": { "type": "phasor", "scale": 4, "freq": 1.6, "angle": 0.22, "spread": 0.12 },
+    "f": { "type": "fbm", "scale": 80, "octaves": 3, "gain": 0.8 },
+    "sp": { "type": "worley", "scale": 120 }
+  },
+  "base": {
+    "height": "0.3 + 0.5*n + 0.16*drift*r*n + 0.02*f",
+    "albedo": "mix(#b9cbe2, #f0f3f7, smoothstep(0.25, 0.65, n + 0.25*(f - 0.5)))*0.92",
+    "roughness": "mix(0.85, 0.25, step(0.93, sp.id)*step(sp.f1, 0.25))"
+  }
+}

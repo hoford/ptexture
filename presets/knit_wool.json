@@ -1,0 +1,22 @@
+{
+  "name": "knit_wool",
+  "description": "Chunky stockinette knitwear",
+  "tags": ["fabric", "clothing"],
+  "size": 0.3,
+  "relief": 0.05,
+  "params": {
+    "yarn": { "value": "#b4573f", "doc": "yarn colour" }
+  },
+  "nodes": {
+    "w": { "type": "warp", "scale": 8, "octaves": 2 },
+    "k": { "type": "knit", "cols": 12, "rows": 14, "width": 0.34, "uv": "uv + 0.003*w" },
+    "ply": "0.5 + 0.5*sin(k.cross*9.0 + uv.y*14.0*TAU)",
+    "fz": { "type": "fbm", "scale": 90, "octaves": 2 },
+    "hair": { "type": "strands", "scale": 14, "layers": 6, "width": 0.02, "spread": 1, "bend": 0.9 }
+  },
+  "base": {
+    "height": "0.08 + 0.72*k.h + 0.06*ply + 0.06*fz + 0.05*hair.mask",
+    "albedo": "yarn*(0.3 + 0.75*k.h)*(0.8 + 0.2*ply + 0.12*k.id + 0.25*(fz - 0.5) + 0.2*hair.mask)",
+    "roughness": "0.95"
+  }
+}

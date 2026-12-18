@@ -1,0 +1,22 @@
+{
+  "name": "coral",
+  "description": "Brain coral grown by reaction-diffusion",
+  "tags": ["nature", "underwater", "turing"],
+  "size": 0.4,
+  "relief": 0.09,
+  "params": {
+    "flesh": { "value": "#d9785f", "doc": "ridge colour" },
+    "deep": { "value": "#5a2a3c", "doc": "groove colour" }
+  },
+  "nodes": {
+    "rd": { "type": "reaction_diffusion", "pattern": "maze", "grid": 160, "steps": 5000 },
+    "g": { "type": "fbm", "scale": 60, "octaves": 3 },
+    "bump": { "type": "worley", "scale": 60 },
+    "v": "smoothstep(0.12, 0.8, rd)"
+  },
+  "base": {
+    "height": "0.1 + 0.75*v + 0.1*(1.0 - bump.f1)*v",
+    "albedo": "mix(deep, flesh, v)*(0.7 + 0.5*g)*(0.8 + 0.3*(1.0 - bump.f1))",
+    "roughness": "0.5 + 0.2*g"
+  }
+}

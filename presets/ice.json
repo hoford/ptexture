@@ -1,0 +1,27 @@
+{
+  "name": "ice",
+  "description": "Clear blue ice with fractures and trapped bubbles",
+  "tags": ["nature", "winter", "ground"],
+  "size": 1.5,
+  "relief": 0.008,
+  "params": {
+    "tint": { "value": "#8fc3d9", "doc": "ice colour" },
+    "frost": { "value": 0.35, "min": 0, "max": 1, "doc": "frosted patches" }
+  },
+  "nodes": {
+    "w": { "type": "warp", "scale": 3, "octaves": 4 },
+    "a": { "type": "cracks", "scale": 2, "width": 0.025, "levels": 3, "rough": 0.5, "coverage": 0.8 },
+    "b": { "type": "cracks", "scale": 3, "width": 0.06, "levels": 2, "rough": 0.8, "coverage": 0.6, "uv": "uv + 0.02*w" },
+    "cloud": { "type": "fbm", "scale": 3, "octaves": 6, "uv": "uv + 0.08*w" },
+    "bub": { "type": "scatter", "scale": 30, "size": 0.22, "vary": 0.8, "density": 0.35 },
+    "f": { "type": "fbm", "scale": 40, "octaves": 4, "gain": 0.7 }
+  },
+  "base": {
+    "height": "0.6 + 0.12*(cloud - 0.5) - 0.35*a.mask",
+    "albedo": "mix(tint*0.3, tint, smoothstep(0.25, 0.8, cloud)) + 0.5*a.mask + 0.16*b.depth + 0.12*bub.mask*bub.h",
+    "roughness": "0.07 + 0.3*a.mask"
+  },
+  "layers": [
+    { "name": "frost", "mask": "frost*1.4*smoothstep(0.45, 0.7, cloud + 0.3*(f - 0.5))", "height": "below.height + 0.06*f", "albedo": "#dfeaf0", "roughness": 0.7, "opacity": 0.85 }
+  ]
+}

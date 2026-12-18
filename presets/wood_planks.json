@@ -1,0 +1,27 @@
+{
+  "name": "wood_planks",
+  "description": "Wide floorboards with knots and gaps",
+  "tags": ["floor", "wall", "wood"],
+  "size": 2,
+  "relief": 0.012,
+  "params": {
+    "wood_color": { "value": "#9c6b3f", "doc": "timber colour" },
+    "wear": { "value": 0.35, "min": 0, "max": 1, "doc": "greying and scratches" },
+    "gloss": { "value": 0.35, "min": 0, "max": 1, "doc": "varnish" }
+  },
+  "nodes": {
+    "b": { "type": "brick", "cols": 2, "rows": 8, "mortar": 0.03, "bevel": 0.04, "round": 0.01, "uv": "uv.yx", "jitter": 0.6 },
+    "g": { "type": "wood", "rings": 26, "wobble": 0.8, "knots": 0.3, "phase": "floor(b.id*97.0)" },
+    "low": { "type": "fbm", "scale": 3, "octaves": 4 },
+    "scr": { "type": "strands", "scale": 6, "layers": 5, "width": 0.012, "angle": 0.25, "spread": 0.4, "density": 0.6 },
+    "tone": { "type": "ramp", "t": "0.75*g.ring + 0.25*g.fiber", "stops": [[0, "wood_color*1.35"],[0.55, "wood_color*0.95"],[1, "wood_color*0.42"]] }
+  },
+  "base": {
+    "height": "mix(0.1, 0.78 + 0.06*b.id - 0.1*g.ring + 0.1*(g.fiber - 0.5) - 0.12*wear*scr.mask, b.h)",
+    "albedo": "mix(#1a120b, hue(tone, 0.02*(b.id - 0.5))*(0.65 + 0.6*b.id)*(0.85 + 0.3*g.fiber)*mix(vec3(1.0), #5a3a22, 0.8*g.knot), b.h)",
+    "roughness": "mix(0.75, 0.28 + 0.2*g.ring, gloss) + 0.15*g.fiber*(1.0 - gloss)"
+  },
+  "layers": [
+    { "name": "greying", "mask": "wear*smoothstep(0.35, 0.75, low)", "opacity": 0.7, "albedo": "mix(vec3(luma(below.albedo)), below.albedo, 0.35)*1.25", "roughness": 0.85 }
+  ]
+}

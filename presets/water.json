@@ -1,0 +1,26 @@
+{
+  "name": "water",
+  "description": "Open water surface; animate with time",
+  "tags": ["water", "nature"],
+  "size": 10,
+  "relief": 0.04,
+  "params": {
+    "time": { "value": 0, "min": 0, "max": 1000, "doc": "seconds" },
+    "deep": { "value": "#0b3140", "doc": "water colour" },
+    "choppy": { "value": 0.6, "min": 0, "max": 1, "doc": "crest sharpness" },
+    "foam": { "value": 0.2, "min": 0, "max": 1, "doc": "whitecaps" }
+  },
+  "nodes": {
+    "a": { "type": "spectral", "low": 3, "high": 14, "waves": 32, "slope": 0.9, "angle": 0.1, "spread": 0.4, "sharp": "choppy", "time": "time" },
+    "b": { "type": "spectral", "low": 8, "high": 40, "waves": 24, "slope": 0.9, "angle": 0.1, "spread": 0.7, "sharp": "0.6*choppy", "time": "time" },
+    "f": { "type": "fbm", "scale": 30, "octaves": 3 }
+  },
+  "base": {
+    "height": "0.15 + 0.5*a + 0.2*b",
+    "albedo": "mix(deep, #1f6670, smoothstep(0.4, 1.0, a)*0.5)",
+    "roughness": "0.05"
+  },
+  "layers": [
+    { "name": "foam", "mask": "smoothstep(1.2 - 0.4*foam, 1.32 - 0.4*foam, a + 0.5*(b - 0.5) + 0.6*(f - 0.5))", "albedo": "#dfe9ea", "roughness": 0.7, "opacity": 0.8 }
+  ]
+}

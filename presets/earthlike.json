@@ -1,0 +1,31 @@
+{
+  "name": "earthlike",
+  "description": "Temperate planet: oceans, continents, deserts, ice and clouds",
+  "tags": ["planet", "space", "solid"],
+  "domain": "solid",
+  "relief": 0.03,
+  "params": {
+    "sea_level": { "value": 0.52, "min": 0.3, "max": 0.7, "doc": "ocean height" },
+    "clouds": { "value": 0.5, "min": 0, "max": 1, "doc": "cloud cover" }
+  },
+  "nodes": {
+    "w": { "type": "warp", "scale": 2, "octaves": 4 },
+    "land": { "type": "fbm", "scale": 1.7, "octaves": 9, "gain": 0.54, "uv": "p + 0.15*w" },
+    "mt": { "type": "fbm", "scale": 5, "octaves": 7, "mode": "ridged" },
+    "wet": { "type": "fbm", "scale": 2.2, "octaves": 5 },
+    "h": "land + 0.12*(mt - 0.4)*smoothstep(sea_level, sea_level + 0.12, land)",
+    "lat": "abs(p.y) + 0.12*(wet - 0.5)",
+    "soil": { "type": "ramp", "t": "wet + 0.22*smoothstep(0.35, 0.0, abs(lat - 0.02)) - 0.18*smoothstep(0.2, 0.0, abs(lat - 0.38))", "stops": [[0.36, "#c2a36a"],[0.48, "#8c8a4a"],[0.56, "#3f6130"],[0.7, "#24471f"]] },
+    "cw": { "type": "warp", "scale": [3,6,3], "octaves": 4, "seed": 3 },
+    "cl": { "type": "fbm", "scale": [3,6,3], "octaves": 7, "gain": 0.58, "uv": "p + 0.22*cw" }
+  },
+  "base": {
+    "height": "h",
+    "albedo": "mix(mix(soil, #6b5d4c, smoothstep(0.1, 0.2, h - sea_level)), #f1f3f5, max(smoothstep(0.17, 0.22, h - sea_level), smoothstep(0.78, 0.86, lat)))",
+    "roughness": "0.9"
+  },
+  "layers": [
+    { "name": "ocean", "mask": "smoothstep(0.004, -0.002, below.height - sea_level)*(1.0 - smoothstep(0.86, 0.92, lat))", "height": "sea_level", "albedo": "mix(#0a2342, #1f6f86, smoothstep(-0.07, 0.0, h - sea_level))", "roughness": 0.12 },
+    { "name": "clouds", "mask": "smoothstep(0.0, 0.22, cl - 0.72 + 0.34*clouds)", "albedo": "#f4f6f8", "roughness": 1, "height": "below.height + 0.04", "opacity": 0.92 }
+  ]
+}

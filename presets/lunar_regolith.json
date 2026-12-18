@@ -1,0 +1,23 @@
+{
+  "name": "lunar_regolith",
+  "description": "Cratered lunar ground: dust, small rocks and impact craters",
+  "tags": ["planet", "space", "ground", "moon"],
+  "size": 100,
+  "relief": 0.09,
+  "params": {
+    "age": { "value": 0.55, "min": 0, "max": 1, "doc": "crater softening" },
+    "density": { "value": 0.6, "min": 0, "max": 1, "doc": "crater count" },
+    "dust": { "value": "#8a8680", "doc": "regolith colour" }
+  },
+  "nodes": {
+    "c": { "type": "craters", "scale": 2, "octaves": 7, "density": "density", "age": "age", "depth": 1.1 },
+    "roll": { "type": "fbm", "scale": 2, "octaves": 8, "gain": 0.48 },
+    "f": { "type": "fbm", "scale": 60, "octaves": 3, "gain": 0.7 },
+    "r": { "type": "scatter", "shape": "angular", "scale": 24, "layers": 2, "size": 0.16, "vary": 0.85, "density": 0.35 }
+  },
+  "base": {
+    "height": "0.62 + c.h + 0.22*(roll - 0.5) + 0.012*f + 0.022*r.h",
+    "albedo": "dust*(0.72 + 0.35*roll + 0.12*(f - 0.5) + 0.55*c.fresh + 0.15*r.mask)",
+    "roughness": "0.97"
+  }
+}

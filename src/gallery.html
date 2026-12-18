@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ptexture gallery</title>
+<style>
+:root { color-scheme: dark; --bg: #1b1c1e; --panel: #242629; --line: #3a3d42; --text: #e9e8e4; --dim: #a3a5a8; --accent: #e0a458; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { display: grid; grid-template-columns: 264px minmax(0, 1fr) 300px; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, sans-serif; }
+aside { background: var(--panel); overflow-y: auto; min-height: 0; max-height: 100vh; }
+#list { border-right: 1px solid var(--line); padding: 14px; }
+#side { border-left: 1px solid var(--line); padding: 18px; }
+input[type=search] { width: 100%; padding: 8px 10px; background: var(--bg); color: inherit; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+#grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
+#grid button { display: block; padding: 0 0 6px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--dim); font: 12px/1.3 system-ui, sans-serif; cursor: pointer; overflow-wrap: anywhere; }
+#grid img { display: block; width: 100%; aspect-ratio: 1; border-radius: 7px; margin-bottom: 5px; }
+#grid button:hover { color: var(--text); }
+#grid button[aria-pressed=true] { border-color: var(--accent); color: var(--text); }
+main { position: relative; min-width: 0; height: 100vh; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#bar { position: absolute; left: 16px; bottom: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+#bar button, #reset { padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); font: inherit; cursor: pointer; }
+#bar button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1 { font-size: 19px; margin: 0 0 4px; font-weight: 600; overflow-wrap: anywhere; }
+p { margin: 0 0 16px; color: var(--dim); }
+label { display: block; margin-bottom: 14px; }
+label span { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
+label small { color: var(--dim); display: block; }
+input[type=range] { width: 100%; accent-color: var(--accent); margin: 4px 0 0; }
+input[type=color] { width: 44px; height: 24px; padding: 0; border: 1px solid var(--line); background: none; }
+h2 { font-size: 13px; font-weight: 600; margin: 22px 0 6px; }
+pre { margin: 0; padding: 10px; background: var(--bg); border-radius: 6px; font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+#msg { position: absolute; inset: 16px 16px auto; color: #ffb4a0; white-space: pre-wrap; }
+@media (max-width: 900px) { body { display: block; } main { height: 60vh; } aside { max-height: none; border: 0 !important; } #grid { grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); max-height: 260px; overflow-y: auto; } }
+</style>
+</head>
+<body>
+<aside id="list"><input type="search" id="q" placeholder="Filter by name or tag" aria-label="Filter textures"><div id="grid"></div></aside>
+<main><canvas id="c" aria-label="Texture preview. Drag to turn, shift-drag to move the light."></canvas><div id="msg" role="status"></div>
+<div id="bar"><button id="shape">Wall</button><button id="spin" aria-pressed="true">Turn</button><button id="play" hidden>Animate</button></div></main>
+<aside id="side"><h1 id="name"></h1><p id="desc"></p><div id="params"></div><button id="reset">Reset parameters</button><h2>Techniques</h2><p id="nodes"></p><h2>Use these settings</h2><pre id="cli"></pre><p style="margin-top:16px">Drag to turn. Shift-drag moves the light. Scroll to zoom.</p></aside>
+<script type="module">
+const DATA = /*DATA*/[];
+const $ = id => document.getElementById(id), canvas = $('c'), gl = canvas.getContext('webgl2', { antialias: false });
+const fail = m => { $('msg').textContent = m; };
+if (!gl || !gl.getExtension('EXT_color_buffer_float')) { fail('This page needs WebGL 2 with float render targets.'); throw new Error('no WebGL2'); }
+const VS = `#version 300 es
+void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0, 0.0, 1.0); }`;
+function program(fs) {
+  const p = gl.createProgram();
+  for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); }
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  return p;
+}
+function texture(w, h, f, mip) {
+  const t = gl.createTexture(), levels = mip ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1;
+  gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, levels, f, w, h);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, mip ? gl.LINEAR : gl.NEAREST);
+  return t;
+}
+gl.bindVertexArray(gl.createVertexArray());
+const fb = gl.createFramebuffer(), U = (p, n) => gl.getUniformLocation(p, n);
+function draw(p, w, h, targets, tex, set) {
+  gl.useProgram(p); gl.bindFramebuffer(gl.FRAMEBUFFER, targets ? fb : null);
+  if (targets) { [0, 1, 2].forEach(i => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, targets[i] ?? null, 0)); gl.drawBuffers(targets.map((_, i) => gl.COLOR_ATTACHMENT0 + i)); }
+  gl.viewport(0, 0, w, h);
+  Object.entries(tex).forEach(([n, t], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(U(p, n), i); });
+  set?.(p); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE0);
+}
+const VIEW = `#version 300 es
+precision highp float;
+uniform sampler2D t0, t1, t2; uniform vec2 res, turn, light; uniform float relief, zoom; uniform int mode; out vec4 o;
+const float PI = 3.14159265;
+vec3 env(vec3 d, float r) { float t = d.y * 0.5 + 0.5, k = 0.05 + r * 0.9, box = 1.0 / (1.0 + exp(-(d.y - 0.45) / (k * 0.35))) * (1.9 - r * 0.9), h = exp(-pow(d.y / (0.12 + r), 2.0)) * 0.35; return 0.75 * (vec3(0.16) + vec3(0.22, 0.25, 0.32) * t + box * vec3(0.62, 0.64, 0.68) + h * vec3(1.0, 0.95, 0.85)); }
+vec3 shade(vec3 c, float rough, float metal, float ao, vec3 em, vec3 n, vec3 v, vec3 l, float sh) {
+  float a = max(rough * rough, 0.004), nl = max(dot(n, l), 0.0), nv = max(dot(n, v), 1e-3); vec3 h = normalize(l + v); float nh = max(dot(n, h), 0.0), vh = max(dot(v, h), 0.0);
+  float d = a * a / (PI * pow(nh * nh * (a * a - 1.0) + 1.0, 2.0)), g = 0.5 / (nl * sqrt(nv * nv * (1.0 - a * a) + a * a) + nv * sqrt(nl * nl * (1.0 - a * a) + a * a) + 1e-5);
+  vec3 f0 = mix(vec3(0.04), c, metal), f = f0 + (1.0 - f0) * pow(1.0 - vh, 5.0), diff = c * (1.0 - metal), fe = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(1.0 - nv, 5.0) * (1.0 - rough);
+  return (diff / PI * (1.0 - f) + d * g * f) * nl * 3.4 * sh + diff * env(n, 1.0) * ao * 0.8 + env(reflect(-v, n), rough) * fe * ao + em;
+}
+vec3 tone(vec3 c) { c *= 0.8; float p = max(c.r, max(c.g, c.b)); if (p < 0.76) return c; float q = 1.0 - 0.0576 / (p - 0.52); return mix(c * q / p, vec3(q), 1.0 - 1.0 / (0.15 * (p - q) + 1.0)); }
+mat3 rot(vec2 a) { float c = cos(a.x), s = sin(a.x), d = cos(a.y), e = sin(a.y); return mat3(c, 0, -s, 0, 1, 0, s, 0, c) * mat3(1, 0, 0, 0, d, e, 0, -e, d); }
+void main() {
+  vec2 q = (gl_FragCoord.xy * 2.0 - res) / min(res.x, res.y); mat3 R = rot(turn);
+  vec3 l = normalize(vec3(sin(light.x) * cos(light.y), sin(light.y), cos(light.x) * cos(light.y)));
+  vec3 ro = vec3(0, 0, 3.4 * zoom), rd = normalize(vec3(q, -2.9)), bg = mode == 2 ? vec3(0.002, 0.002, 0.004) : vec3(0.026, 0.028, 0.031) * (1.5 - 0.35 * dot(q, q)), col = bg;
+  if (mode != 1) {
+    float b = dot(ro, rd), c = dot(ro, ro) - 1.0, D = b * b - c, edge = fwidth(D);
+    vec3 P = ro + rd * (-b - sqrt(max(D, 0.0))), N = normalize(P), W = transpose(R) * N;
+    vec2 uv = mode == 2 ? vec2(atan(W.z, -W.x) / (2.0 * PI), acos(clamp(W.y, -1.0, 1.0)) / PI) : vec2(atan(W.x, W.z) / PI * 1.5, acos(clamp(W.y, -1.0, 1.0)) / PI * 1.5);
+    vec2 wrapv = mode == 2 ? vec2(1.0) : vec2(3.0, 1e6), dx = dFdx(uv), dy = dFdy(uv); dx -= wrapv * round(dx / wrapv); dy -= wrapv * round(dy / wrapv);
+    vec4 a = textureGrad(t0, uv, dx, dy), m = textureGrad(t1, uv, dx, dy), e = textureGrad(t2, uv, dx, dy);
+    if (D > 0.0) {
+      vec3 n;
+      if (mode == 2) { vec3 on = normalize(vec3(m.xy, e.a)); n = R * on; vec3 alb = a.rgb; col = alb * max(dot(n, l), 0.0) * smoothstep(-0.05, 0.02, dot(N, l)) * 1.9 + alb * 0.006 + e.rgb; }
+      else { vec3 T = normalize(R * vec3(W.z, 0.0, -W.x)), B = cross(T, N); vec2 k = m.xy; n = normalize(T * k.x + B * k.y + N * sqrt(max(1.0 - dot(k, k), 0.02))); col = shade(a.rgb, m.z, m.w, e.a, e.rgb, n, -rd, l, 1.0); }
+      col = mix(bg, col, clamp(D / edge, 0.0, 1.0));
+    }
+  } else {
+    vec3 O = transpose(R) * ro, d = transpose(R) * rd; float t = -O.z / d.z; vec3 P = O + d * t; vec2 half0 = vec2(1.5, 1.0);
+    vec2 uv = vec2(P.x, -P.y) * 0.5 + 0.5, dx = dFdx(uv), dy = dFdy(uv);
+    if (t > 0.0 && d.z < 0.0 && all(lessThan(abs(P.xy), half0))) {
+      float s = relief * 1.0; vec2 st = vec2(d.x, -d.y) / -d.z * s; float h = 1.0, ph = 1.0; vec2 u = uv - st * 0.5; // relief is centred on the plane
+      for (int i = 0; i < 40; i++) { float z = textureGrad(t0, u, dx, dy).a; if (z >= h) break; ph = h; h -= 1.0 / 40.0; u += st / 40.0; }
+      vec4 a = textureGrad(t0, u, dx, dy), m = textureGrad(t1, u, dx, dy), e = textureGrad(t2, u, dx, dy); vec3 L = transpose(R) * l; float sh = 1.0;
+      if (L.z > 0.02) for (int i = 1; i <= 20; i++) { float w = float(i) / 20.0 * min(0.08, s / L.z), z = textureGrad(t0, u + vec2(L.x, -L.y) * w, dx, dy).a; sh = min(sh, 1.0 - clamp((z - a.a - L.z * w / s) * s / (0.25 * w + 0.0015), 0.0, 1.0)); }
+      vec3 n = R * normalize(vec3(m.x, -m.y, sqrt(max(1.0 - dot(m.xy, m.xy), 0.02)))); col = shade(a.rgb, m.z, m.w, e.a, e.rgb, n, -rd, l, sh);
+    }
+  }
+  col = tone(max(col, 0.0)); o = vec4(mix(col * 12.92, 1.055 * pow(col, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, col)), 1.0);
+}`;
+const view = program(VIEW), cache = new Map();
+let cur, vals = {}, dirty = true, wall = false, turn = [0.5, 0.25], light = [-0.7, 0.6], zoom = 1, time = 0;
+
+function load(item) { // compile once per preset
+  if (cache.has(item.name)) return cache.get(item.name);
+  const S = item.solid, main = `#version 300 es\nprecision highp float;\nprecision highp int;\n${item.glsl}\nuniform vec2 u_size;
+layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;
+void main() { vec2 q = gl_FragCoord.xy / u_size;
+${S ? `float a = q.x * 6.2831853, b = q.y * 3.14159265; vec3 P = vec3(-sin(b) * cos(a), cos(b), sin(b) * sin(a)); PtSurface s = ${item.name}_surface(P, 3.14159265 / u_size.y);` : `PtSurface s = ${item.name}_surface(q, 1.0 / u_size.y);`}
+o0 = vec4(s.albedo, s.height); o1 = vec4(s.normal.xy, s.roughness, s.metallic); o2 = vec4(min(s.emission, 60.0), ${S ? 's.normal.z' : 's.ao'}); }`;
+  const size = S ? [2048, 1024] : [1024, 1024];
+  const r = { bake: program(main), size, maps: [0, 1, 2].map(() => texture(...size, gl.RGBA16F, true)), sims: item.passes.map(p => ({ ...p, pi: program(p.init), ps: program(p.step), a: texture(p.size, p.size, gl.RGBA32F), b: texture(p.size, p.size, gl.RGBA32F) })) };
+  cache.set(item.name, r); return r;
+}
+function bake() {
+  const r = load(cur), set = p => { gl.uniform2f(U(p, 'u_size'), ...r.size); for (const q of cur.params) { const u = U(p, `${cur.name}_${q.name}`), v = vals[q.name]; if (q.t === 'vec3') gl.uniform3f(u, ...linear(v)); else gl.uniform1f(u, v); } }, grids = {};
+  for (const s of r.sims) {
+    draw(s.pi, s.size, s.size, [s.a], grids, set);
+    for (let k = 0; k < s.steps; k++) { draw(s.ps, s.size, s.size, [s.b], { pt_state: s.a, ...grids }, p => { set(p); gl.uniform1i(U(p, 'pt_frame'), k); }); [s.a, s.b] = [s.b, s.a]; }
+    grids[s.texture] = s.a;
+  }
+  draw(r.bake, ...r.size, r.maps, grids, set);
+  for (const t of r.maps) { gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D); if (cur.solid) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
+}
+const linear = h => [1, 3, 5].map(i => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if ($('spin').ariaPressed === 'true' && !drag && (!wall || cur.solid)) turn[0] += dt * 0.25;
+  if ($('play').ariaPressed === 'true' && 'time' in vals) { time += dt; vals.time = time; dirty = true; }
+  try { if (dirty) { dirty = false; bake(); fail(''); } } catch (e) { fail(`${cur.name}: ${e.message}`); }
+  const d = Math.min(devicePixelRatio, 2), w = Math.round(canvas.clientWidth * d), h = Math.round(canvas.clientHeight * d);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  const r = cache.get(cur.name);
+  if (r) draw(view, w, h, null, { t0: r.maps[0], t1: r.maps[1], t2: r.maps[2] }, p => { gl.uniform2f(U(p, 'res'), w, h); gl.uniform2f(U(p, 'turn'), ...turn); gl.uniform2f(U(p, 'light'), ...light); gl.uniform1f(U(p, 'relief'), cur.relief); gl.uniform1f(U(p, 'zoom'), zoom); gl.uniform1i(U(p, 'mode'), cur.solid ? 2 : wall ? 1 : 0); });
+  requestAnimationFrame(frame);
+}
+function cli() {
+  const s = cur.params.filter(p => vals[p.name] !== (p.hex ?? p.value) && p.name !== 'time').map(p => ` --set ${p.name}=${p.hex ? `'${vals[p.name]}'` : vals[p.name]}`).join('');
+  $('cli').textContent = `ptexture bake ${cur.name}${s}`;
+}
+function select(item) {
+  cur = item; vals = Object.fromEntries(item.params.map(p => [p.name, p.hex ?? p.value])); dirty = true; time = 0;
+  $('name').textContent = item.name; $('desc').textContent = item.description; $('nodes').textContent = item.nodes.join(', ');
+  $('shape').hidden = item.solid; $('spin').hidden = wall && !item.solid; $('play').hidden = !('time' in vals); $('play').ariaPressed = 'false';
+  $('params').replaceChildren(...item.params.map(p => {
+    const l = document.createElement('label'), s = document.createElement('span'), o = document.createElement('output'), i = document.createElement('input'), d = document.createElement('small');
+    s.append(p.name.replaceAll('_', ' ')); d.textContent = p.doc; i.ariaLabel = p.name;
+    if (p.hex) { i.type = 'color'; i.value = p.hex; s.append(i); l.append(s, d); } else { i.type = 'range'; i.min = p.min ?? 0; i.max = p.max ?? 1; i.step = (i.max - i.min) / 200; i.value = p.value; o.textContent = p.value; s.append(o); l.append(s, d, i); }
+    i.oninput = () => { vals[p.name] = p.hex ? i.value : +(+i.value).toFixed(3); o.textContent = vals[p.name]; if (p.name === 'time') time = vals.time; dirty = true; cli(); };
+    return l;
+  }));
+  for (const b of $('grid').children) b.ariaPressed = String(b.dataset.name === item.name);
+  cli(); history.replaceState(null, '', `#${item.name}`);
+}
+$('grid').append(...DATA.map(t => { const b = document.createElement('button'), i = new Image(); i.src = `data:image/png;base64,${t.thumb}`; i.alt = ''; b.dataset.name = t.name; b.title = t.description; b.append(i, t.name.replaceAll('_', ' ')); b.onclick = () => select(t); return b; }));
+$('q').oninput = e => { const q = e.target.value.toLowerCase(); DATA.forEach((t, i) => { $('grid').children[i].hidden = !`${t.name.replaceAll('_', ' ')} ${t.name} ${t.tags.join(' ')} ${t.nodes.join(' ')}`.includes(q); }); };
+$('shape').onclick = () => { wall = !wall; $('shape').textContent = wall ? 'Sphere' : 'Wall'; turn = wall ? [0.35, 0.12] : [0.5, 0.25]; $('spin').hidden = wall; };
+for (const id of ['spin', 'play']) $(id).onclick = e => { e.target.ariaPressed = String(e.target.ariaPressed !== 'true'); };
+$('reset').onclick = () => select(cur);
+let drag = null;
+canvas.onpointerdown = e => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); };
+canvas.onpointermove = e => { if (!drag) return; const dx = (e.clientX - drag[0]) * 0.006, dy = (e.clientY - drag[1]) * 0.006; drag = [e.clientX, e.clientY]; if (e.shiftKey) light = [light[0] + dx, Math.max(-1.5, Math.min(1.5, light[1] - dy))]; else turn = [turn[0] + dx, Math.max(-1.4, Math.min(1.4, turn[1] + dy))]; };
+canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
+canvas.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.max(0.45, Math.min(2, zoom * Math.exp(e.deltaY * 0.001))); }, { passive: false });
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) $('spin').ariaPressed = 'false';
+const start = location.hash.slice(1).split(',');
+select(DATA.find(t => t.name === start[0]) ?? DATA.find(t => t.name === 'brick_wall') ?? DATA[0]); if (start[1] === 'wall') $('shape').click();
+onhashchange = () => { const t = DATA.find(x => x.name === location.hash.slice(1)); if (t && t !== cur) select(t); };
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

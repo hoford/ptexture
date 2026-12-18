@@ -1,0 +1,25 @@
+{
+  "name": "camouflage",
+  "description": "Four-colour woodland camouflage cloth",
+  "tags": ["fabric", "military"],
+  "size": 1,
+  "relief": 0.002,
+  "params": {
+    "a": { "value": "#4b5a34", "doc": "green" },
+    "b_color": { "value": "#6b5639", "doc": "brown" },
+    "c": { "value": "#a59a70", "doc": "tan" },
+    "d": { "value": "#22241c", "doc": "black" }
+  },
+  "nodes": {
+    "w": { "type": "warp", "scale": 5, "octaves": 4 },
+    "n1": { "type": "noise", "scale": 4, "uv": "uv + 0.06*w" },
+    "n2": { "type": "noise", "scale": 5, "uv": "uv + 0.06*w" },
+    "n3": { "type": "noise", "scale": 6, "uv": "uv + 0.05*w" },
+    "t": { "type": "weave", "weave": "plain", "threads": 160 }
+  },
+  "base": {
+    "height": "0.2 + 0.6*t.h",
+    "albedo": "mix(mix(mix(c, a, smoothstep(0.43, 0.45, n1)), b_color, smoothstep(0.57, 0.59, n2)), d, smoothstep(0.64, 0.66, n3))*(0.7 + 0.4*t.h)",
+    "roughness": "0.95"
+  }
+}

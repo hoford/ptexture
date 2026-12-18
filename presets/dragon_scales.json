@@ -1,0 +1,22 @@
+{
+  "name": "dragon_scales",
+  "description": "Overlapping reptile scales with keels",
+  "tags": ["creature", "skin", "fantasy"],
+  "size": 0.5,
+  "relief": 0.05,
+  "params": {
+    "scale_color": { "value": "#2f6b45", "doc": "scale colour" },
+    "rim": { "value": "#c8a94e", "doc": "rim colour" }
+  },
+  "nodes": {
+    "w": { "type": "warp", "scale": 6, "octaves": 2 },
+    "s": { "type": "scales", "cols": 10, "rows": 14, "jitter": 0.2, "uv": "uv + 0.004*w" },
+    "f": { "type": "fbm", "scale": [60,20], "octaves": 3 },
+    "n": { "type": "fbm", "scale": 3, "octaves": 4 }
+  },
+  "base": {
+    "height": "0.08 + 0.7*s.h + 0.1*smoothstep(0.1, 0.8, s.edge) + 0.05*f",
+    "albedo": "mix(rim*(0.6 + 0.5*f), hue(scale_color, 0.08*(n - 0.5))*(0.45 + 0.4*s.id + 0.5*s.down), smoothstep(0.02, 0.2, s.edge))*(0.35 + 0.75*s.down)",
+    "roughness": "0.34 + 0.2*f"
+  }
+}

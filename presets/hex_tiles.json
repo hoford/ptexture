@@ -1,0 +1,24 @@
+{
+  "name": "hex_tiles",
+  "description": "Glazed hexagonal ceramic tiles with grout",
+  "tags": ["floor", "interior", "bathroom", "ceramic"],
+  "size": 0.6,
+  "relief": 0.012,
+  "params": {
+    "glaze": { "value": "#2f6f73", "doc": "tile colour" },
+    "accent": { "value": "#e6dfcf", "doc": "second colour" },
+    "accent_share": { "value": 0.35, "min": 0, "max": 1, "doc": "share of accent tiles" },
+    "dirt": { "value": 0.3, "min": 0, "max": 1, "doc": "grout dirt" }
+  },
+  "nodes": {
+    "h": { "type": "hex", "cols": 8, "gap": 0.07, "bevel": 0.07 },
+    "cloud": { "type": "fbm", "scale": 8, "octaves": 4 },
+    "grit": { "type": "fbm", "scale": 80, "octaves": 2 },
+    "a": "step(h.id, accent_share)"
+  },
+  "base": {
+    "height": "mix(0.25 + 0.15*grit, 0.75 + 0.06*rand(h.id) + 0.03*cloud, h.h)",
+    "albedo": "mix(#b5aea0*(0.7 + 0.4*grit)*(1.0 - 0.6*dirt*cloud), mix(glaze, accent, a)*(0.78 + 0.25*rand(h.id) + 0.25*(cloud - 0.5)), h.h)",
+    "roughness": "mix(0.9, 0.09 + 0.12*cloud, h.h)"
+  }
+}

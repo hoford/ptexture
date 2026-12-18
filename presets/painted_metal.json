@@ -1,0 +1,29 @@
+{
+  "name": "painted_metal",
+  "description": "Chipped paint over steel with edge wear and grime",
+  "tags": ["metal", "industrial", "vehicle"],
+  "size": 1,
+  "relief": 0.006,
+  "params": {
+    "paint": { "value": "#c9982b", "doc": "paint colour" },
+    "chips": { "value": 0.4, "min": 0, "max": 1, "doc": "paint loss" },
+    "grime": { "value": 0.4, "min": 0, "max": 1, "doc": "dirt" }
+  },
+  "nodes": {
+    "c": { "type": "fbm", "scale": 9, "octaves": 6, "gain": 0.62 },
+    "f": { "type": "fbm", "scale": 60, "octaves": 3 },
+    "s": { "type": "strands", "scale": 5, "layers": 8, "width": 0.02, "spread": 1, "density": 0.5 },
+    "low": { "type": "fbm", "scale": 2, "octaves": 5 },
+    "run": { "type": "streaks", "scale": [20,2], "coverage": 0.5, "width": 0.45 },
+    "gone": "max(smoothstep(0.0, 0.012, c - 0.8 + 0.3*chips), smoothstep(0.3, 0.6, s.mask*chips*1.6))"
+  },
+  "base": {
+    "height": "0.62 + 0.06*f + 0.08*low",
+    "albedo": "paint*(0.82 + 0.25*low)",
+    "roughness": "0.32 + 0.16*f"
+  },
+  "layers": [
+    { "name": "steel", "mask": "gone", "height": "0.4 + 0.08*f", "albedo": "#8d8b88*(0.7 + 0.5*f)", "roughness": "0.38 + 0.2*f", "metallic": 1 },
+    { "name": "grime", "mask": "grime*(0.6*smoothstep(0.45, 0.75, low) + 0.7*run)", "albedo": "#3b3226", "roughness": 0.85, "metallic": 0, "opacity": 0.7 }
+  ]
+}

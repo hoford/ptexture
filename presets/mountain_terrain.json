@@ -1,0 +1,27 @@
+{
+  "name": "mountain_terrain",
+  "description": "Eroded mountain heightfield with rivers, scree and snow",
+  "tags": ["terrain", "landscape", "nature"],
+  "size": 8000,
+  "relief": 0.22,
+  "params": {
+    "snow": { "value": 0.45, "min": 0, "max": 1, "doc": "snow line" },
+    "erosion": { "value": 0.6, "min": 0, "max": 2, "doc": "river incision" }
+  },
+  "nodes": {
+    "t": { "type": "terrain", "scale": 2, "octaves": 7, "erosion": 0.7, "gullies": 3 },
+    "e": { "type": "erosion", "src": "t.h", "strength": "erosion", "creep": 0.15, "grid": 256, "steps": 300, "relief": 0.22 },
+    "n": { "type": "fbm", "scale": 16, "octaves": 6, "gain": 0.6 },
+    "alt": "remap(e.h, 0.2, 0.72, 0.0, 1.0)",
+    "cut": "smoothstep(0.0, 0.1, e.cut)"
+  },
+  "base": {
+    "height": "e.h + 0.012*(n - 0.5)",
+    "albedo": "mix(mix(#4a5a2e, #6e6a48, smoothstep(0.1, 0.45, alt + 0.3*(n - 0.5))), mix(#6b6157, #8d8378, n), smoothstep(0.42, 0.72, alt + 0.4*cut + 0.25*(n - 0.5)))",
+    "roughness": "0.92"
+  },
+  "layers": [
+    { "name": "river", "mask": "smoothstep(0.56, 0.64, e.flow)", "albedo": "#2d4a55", "roughness": 0.2 },
+    { "name": "snow", "mask": "smoothstep(0.0, 0.08, alt - 0.9 + 0.6*snow + 0.25*(n - 0.5) - 0.1*cut)", "height": "below.height + 0.004", "albedo": "#eef2f6", "roughness": 0.7 }
+  ]
+}

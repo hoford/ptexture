@@ -1,0 +1,33 @@
+{
+  "name": "brick_wall",
+  "description": "Weathered clay brick in running bond with recessed mortar",
+  "tags": ["wall", "building", "brick"],
+  "size": 1,
+  "relief": 0.022,
+  "params": {
+    "age": { "value": 0.4, "min": 0, "max": 1, "doc": "chips, soot and salt stains" },
+    "mortar": { "value": 0.13, "min": 0.02, "max": 0.3, "doc": "joint width / brick height" },
+    "brick": { "value": "#8f4a35", "doc": "brick colour" },
+    "joint": { "value": "#a39a8c", "doc": "mortar colour" }
+  },
+  "nodes": {
+    "w": { "type": "warp", "scale": 20, "octaves": 3 },
+    "bricks": { "type": "brick", "cols": 4, "rows": 12, "mortar": "mortar", "bevel": 0.14, "round": 0.08, "uv": "uv + (0.0012 + 0.0022*age)*w" },
+    "grain": { "type": "fbm", "scale": 40, "octaves": 5, "gain": 0.65 },
+    "pits": { "type": "scatter", "scale": 36, "size": 0.3, "layers": 2, "density": 0.45 },
+    "patch": { "type": "fbm", "scale": 3, "octaves": 5 },
+    "chips": { "type": "fbm", "scale": 14, "octaves": 4, "mode": "billow" },
+    "worn": "smoothstep(0.75 - 0.35*age, 0.95 - 0.3*age, chips)*(1.0 - smoothstep(0.1, 0.45, bricks.edge))",
+    "face": "clamp(bricks.h - 0.7*worn, 0.0, 1.0)",
+    "kiln": "rand(bricks.id + 0.13)"
+  },
+  "base": {
+    "height": "mix(0.22 + 0.16*grain, 0.68 + 0.14*bricks.id + 0.16*grain - 0.22*pits.h, face)",
+    "albedo": "mix(joint*(0.65 + 0.6*grain), hue(brick, 0.02*(kiln - 0.5))*(0.55 + 0.6*bricks.id + 0.45*(grain - 0.5))*(1.0 - 0.35*pits.mask), face)",
+    "roughness": "0.82 + 0.12*grain"
+  },
+  "layers": [
+    { "name": "soot", "mask": "age*smoothstep(0.4, 0.8, patch)", "opacity": 0.65, "albedo": "#3a332e", "blend": "multiply" },
+    { "name": "salts", "mask": "age*smoothstep(0.62, 0.8, 1.0 - patch)*grain", "opacity": 0.8, "albedo": "#cfc8bd" }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "name": "scifi_panels",
+  "description": "Spaceship hull plating with seams, rivets and glowing strips",
+  "tags": ["scifi", "metal", "wall"],
+  "size": 4,
+  "relief": 0.02,
+  "params": {
+    "hull": { "value": "#8b9199", "doc": "plating colour" },
+    "glow": { "value": "#35c8ff", "doc": "light colour" },
+    "brightness": { "value": 3, "min": 0, "max": 10, "doc": "light intensity" }
+  },
+  "nodes": {
+    "a": { "type": "panels", "scale": 2, "splits": 4, "chance": 0.85, "gap": 0.02, "bevel": 0.012 },
+    "b": { "type": "panels", "scale": 6, "splits": 3, "chance": 0.6, "gap": 0.04, "bevel": 0.03 },
+    "n": { "type": "fbm", "scale": 5, "octaves": 6, "gain": 0.6 },
+    "f": { "type": "fbm", "scale": 60, "octaves": 3 },
+    "detail": "step(0.62, a.id)",
+    "vent": "step(rand(a.id), 0.14)*step(0.02, a.edge)",
+    "slot": "smoothstep(0.2, 0.3, tri(uv.y*48.0))",
+    "strip": "step(0.84, rand(a.id + 0.31))*pulse(a.edge, 0.028, 0.006, 0.002)",
+    "rivet": "smoothstep(0.34, 0.26, length(wrapf(uv.x*48.0, 1.0)*vec2(1.0, 0.0) + wrapf(uv.y*48.0, 1.0)*vec2(0.0, 1.0) - 0.5))*step(0.012, a.edge)*step(a.edge, 0.03)*(1.0 - step(0.84, rand(a.id + 0.31)))"
+  },
+  "base": {
+    "height": "0.15 + a.h*(0.5 + 0.14*a.id) + a.h*detail*0.14*b.h + 0.06*rivet - 0.2*vent*slot - 0.1*strip",
+    "albedo": "hull*(0.5 + 0.5*a.id + 0.12*detail*b.id)*(0.8 + 0.3*n)*mix(0.35, 1.0, a.h)*(1.0 - 0.6*vent*slot)",
+    "roughness": "0.32 + 0.25*n + 0.1*f",
+    "metallic": "0.35",
+    "emission": "glow*brightness*strip"
+  },
+  "layers": [
+    { "name": "grime", "mask": "smoothstep(0.5, 0.8, n)*(1.0 - 0.5*a.h) + 0.35*smoothstep(0.55, 0.8, n)", "albedo": "#2b2a28", "roughness": 0.85, "metallic": 0.1, "opacity": 0.6 }
+  ]
+}

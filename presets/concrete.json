@@ -1,0 +1,26 @@
+{
+  "name": "concrete",
+  "description": "Cast concrete with air holes, stains and hairline cracks",
+  "tags": ["wall", "building", "urban"],
+  "size": 2,
+  "relief": 0.012,
+  "params": {
+    "age": { "value": 0.4, "min": 0, "max": 1, "doc": "stains and cracks" },
+    "tint": { "value": "#a3a099", "doc": "colour" }
+  },
+  "nodes": {
+    "big": { "type": "fbm", "scale": 3, "octaves": 6, "gain": 0.55 },
+    "fine": { "type": "fbm", "scale": 50, "octaves": 4, "gain": 0.7 },
+    "holes": { "type": "scatter", "scale": 22, "size": 0.16, "vary": 0.9, "layers": 3, "density": 0.4, "stretch": 0.2 },
+    "cr": { "type": "cracks", "scale": 2, "width": 0.008, "levels": 3, "rough": 0.9, "coverage": "0.75*age" },
+    "runs": { "type": "streaks", "scale": [16,2], "coverage": 0.35, "width": 0.45 }
+  },
+  "base": {
+    "height": "0.72 + 0.16*(big - 0.5) + 0.14*(fine - 0.5) - 0.5*holes.h - 0.45*cr.mask",
+    "albedo": "tint*(0.6 + 0.45*big + 0.25*(fine - 0.5))*(1.0 - 0.55*smoothstep(0.05, 0.4, holes.h))*(1.0 - 0.6*cr.mask)",
+    "roughness": "0.78 + 0.15*fine"
+  },
+  "layers": [
+    { "name": "stains", "mask": "age*(0.8*runs + 0.8*smoothstep(0.55, 0.75, big))", "opacity": 0.6, "albedo": "#6e675b", "blend": "multiply" }
+  ]
+}
